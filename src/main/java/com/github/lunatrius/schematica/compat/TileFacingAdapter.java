@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE }
 
     static final class Rule {
         final Kind kind;
@@ -220,6 +220,11 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("powercrystals.minefactoryreloaded.tile.transport.TileEntityPlasticPipe", sideArray("SideMode"));
         add("powercrystals.minefactoryreloaded.tile.rednet.TileEntityRedNetLogic", new Rule(Kind.REDNET_LOGIC, "circuits", ALL));
         add("erogenousbeef.bigreactors.common.tileentity.base.TileEntityBeefBase", ordinal("facing"));
+        add("blusunrize.immersiveengineering.common.blocks.TileEntityIEBase", ordinal("facing"), sideArray("sideConfig"), sideArray("sockets"), sideArray("sideFilter"));
+        add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityMultiblockPart",
+            new Rule(Kind.INT3_OFFSET, "offset", ALL), new Rule(Kind.MIRROR_TOGGLE, "mirrored", "xz"));
+        add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityTransformer", new Rule(Kind.ORDINAL, "postAttached", "Yxz"));
+        add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityFloodlight", ordinal("side"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -457,6 +462,18 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                         transformRedNetPins(circuit, "inputPins", operation);
                         transformRedNetPins(circuit, "outputPins", operation);
                     }
+                    break;
+                }
+                case INT3_OFFSET: {
+                    if (!data.hasKey(key, 11)) break;
+                    int[] offset = data.getIntArray(key);
+                    if (offset.length != 3) break;
+                    double[] moved = SchematicTransform.point(operation, offset[0], offset[1], offset[2], 0, 0, 0);
+                    data.setIntArray(key, new int[] {(int) Math.round(moved[0]), (int) Math.round(moved[1]), (int) Math.round(moved[2])});
+                    break;
+                }
+                case MIRROR_TOGGLE: {
+                    if (data.hasKey(key, 1)) data.setBoolean(key, !data.getBoolean(key));
                     break;
                 }
             }
