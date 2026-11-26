@@ -332,4 +332,17 @@ public class TileFacingAdapterTest {
         assertEquals((byte) 4, tag.getByte("face"));
         assertEquals(1, tag.getTag("face").getId());
     }
+
+    @Test public void uniqueArtifactsDisplayPedestalTurnsAndMirrorsRotation() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger("rotation", 90);
+        turned("com.draco18s.artifacts.entity.TileEntityDisplayPedestal", tag, "Y");
+        assertEquals(180, tag.getInteger("rotation"));
+        turned("com.draco18s.artifacts.entity.TileEntityDisplayPedestal", tag, "z");
+        assertEquals(0, tag.getInteger("rotation"));
+        turned("com.draco18s.artifacts.entity.TileEntityDisplayPedestal", tag, "Y");
+        assertEquals(90, tag.getInteger("rotation"));
+        turned("com.draco18s.artifacts.entity.TileEntityDisplayPedestal", tag, "x");
+        assertEquals(270, tag.getInteger("rotation"));
+    }
 }
