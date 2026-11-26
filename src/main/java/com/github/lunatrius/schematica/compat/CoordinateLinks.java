@@ -195,6 +195,9 @@ public final class CoordinateLinks {
             new Spec("", "dest", null, "dest", true, "dim", false, true));
         add("mcjty.rftools.blocks.screens.ScreenControllerTileEntity",
             new Spec("", "screensx", "screensy", "screensz", false, null, false, true));
+        add("mekanism.common.tile.TileEntityBoundingBlock", triple("main"));
+        add("mekanism.common.tile.TileEntityDigitalMiner", point("", null, "minY", null, null), point("", null, "maxY", null, null));
+        add("defense.common.tile.TileLauncherPrefab", point("target", "x", "y", "z", null));
     }
 
     private CoordinateLinks() {}

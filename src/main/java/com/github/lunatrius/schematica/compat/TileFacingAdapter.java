@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC }
 
     static final class Rule {
         final Kind kind;
@@ -229,6 +229,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.InfinityRaider.AgriCraft.tileentity.TileEntityAgricraft", ordinal("direction"));
         add("com.InfinityRaider.AgriCraft.tileentity.irrigation.TileEntityTank", new Rule(Kind.AGRICRAFT_MULTIBLOCK, "agricraft_MultiBlock", ALL));
         add("com.InfinityRaider.AgriCraft.tileentity.decoration.TileEntityGrate", new Rule(Kind.AGRICRAFT_GRATE, "ac_Flag", ALL));
+        add("mekanism.common.tile.TileEntityBasicBlock", new Rule(Kind.MEKANISM_BASIC, "facing", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -543,7 +544,77 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     }
                     break;
                 }
+                case MEKANISM_BASIC: {
+                    NBTBase tag = data.getTag(key);
+                    if (!(tag instanceof NBTBase.NBTPrimitive)) break;
+                    int oldFacing = ((NBTBase.NBTPrimitive) tag).func_150287_d();
+                    if (oldFacing < 0 || oldFacing > 5) break;
+                    int newFacing = SchematicTransform.direction(operation, ForgeDirection.getOrientation(oldFacing)).ordinal();
+                    if (data.getBoolean("sideDataStored")) {
+                        for (Object rawKey : new ArrayList<>(data.func_150296_c())) {
+                            if (!(rawKey instanceof String)) continue;
+                            String configKey = (String) rawKey;
+                            if (!configKey.startsWith("config") || !data.hasKey(configKey, 7)) continue;
+                            byte[] oldConfig = data.getByteArray(configKey);
+                            if (oldConfig.length != 6) continue;
+                            byte[] newConfig = new byte[6];
+                            for (int side = 0; side < 6; side++) {
+                                int oldBase = mekanismBaseOrientation(side, oldFacing);
+                                int turnedSide = SchematicTransform.direction(operation, ForgeDirection.getOrientation(side)).ordinal();
+                                int newBase = mekanismBaseOrientation(turnedSide, newFacing);
+                                newConfig[newBase] = oldConfig[oldBase];
+                            }
+                            data.setByteArray(configKey, newConfig);
+                        }
+                    }
+                    data.setTag(key, tag instanceof NBTTagByte ? new NBTTagByte((byte) newFacing)
+                        : tag instanceof NBTTagShort ? new NBTTagShort((short) newFacing) : new NBTTagInt(newFacing));
+                    break;
+                }
             }
+        }
+    }
+
+    private static int mekanismBaseOrientation(int side, int blockFacing) {
+        if (blockFacing == 0) {
+            if (side == 0) return 2;
+            if (side == 1) return 3;
+            if (side == 2) return 1;
+            if (side == 3) return 0;
+            return side;
+        }
+        if (blockFacing == 1) {
+            if (side == 0) return 3;
+            if (side == 1) return 2;
+            if (side == 2) return 0;
+            if (side == 3) return 1;
+            return side;
+        }
+        if (blockFacing == 3 || side == 1 || side == 0) {
+            if (side == 2 || side == 3) return ForgeDirection.getOrientation(side).getOpposite().ordinal();
+            return side;
+        }
+        if (blockFacing == 2) {
+            if (side == 2 || side == 3) return side;
+            return ForgeDirection.getOrientation(side).getOpposite().ordinal();
+        }
+        if (blockFacing == 4) {
+            if (side == 2 || side == 3) return mekanismLeft(side).getOpposite().ordinal();
+            return mekanismLeft(side).ordinal();
+        }
+        if (blockFacing == 5) {
+            if (side == 2 || side == 3) return mekanismLeft(side).ordinal();
+            return mekanismLeft(side).getOpposite().ordinal();
+        }
+        return side;
+    }
+
+    private static ForgeDirection mekanismLeft(int orientation) {
+        switch (orientation) {
+            case 2: return ForgeDirection.EAST;
+            case 3: return ForgeDirection.WEST;
+            case 4: return ForgeDirection.NORTH;
+            default: return ForgeDirection.SOUTH;
         }
     }
 

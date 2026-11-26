@@ -35,6 +35,32 @@ final class MultipartTransforms {
         } else if (id.startsWith("pr_") && part.hasKey("side", 1)) {
             int side = part.getByte("side");
             if (side >= 0 && side < 6) part.setByte("side", (byte) turn(operation, side));
+        } else if (id.startsWith("mekanism:")) {
+            if ("mekanism:glow_panel".equals(id)) {
+                if (part.hasKey("side", 99)) {
+                    int side = part.getInteger("side");
+                    if (side >= 0 && side < 6) part.setInteger("side", turn(operation, side));
+                }
+            } else {
+                int[] connections = new int[6];
+                boolean[] present = new boolean[6];
+                for (int side = 0; side < 6; side++) {
+                    String key = "connection" + side;
+                    if (part.hasKey(key, 99)) {
+                        present[side] = true;
+                        connections[side] = part.getInteger(key);
+                        part.removeTag(key);
+                    }
+                }
+                for (int side = 0; side < 6; side++) {
+                    if (present[side]) part.setInteger("connection" + turn(operation, side), connections[side]);
+                }
+                if (part.hasKey("modes", 11) && part.getIntArray("modes").length == 6) {
+                    int[] modes = part.getIntArray("modes").clone();
+                    SchematicTransform.sides(operation, modes);
+                    part.setIntArray("modes", modes);
+                }
+            }
         }
     }
 
