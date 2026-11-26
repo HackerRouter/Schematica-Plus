@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE }
 
     static final class Rule {
         final Kind kind;
@@ -226,6 +226,9 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityTransformer", new Rule(Kind.ORDINAL, "postAttached", "Yxz"));
         add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityFloodlight", ordinal("side"));
         add("mcjty.rftools.blocks.shield.ShieldTEBase", new Rule(Kind.SHIELD_RELCOORDS, "relcoords", ALL));
+        add("com.InfinityRaider.AgriCraft.tileentity.TileEntityAgricraft", ordinal("direction"));
+        add("com.InfinityRaider.AgriCraft.tileentity.irrigation.TileEntityTank", new Rule(Kind.AGRICRAFT_MULTIBLOCK, "agricraft_MultiBlock", ALL));
+        add("com.InfinityRaider.AgriCraft.tileentity.decoration.TileEntityGrate", new Rule(Kind.AGRICRAFT_GRATE, "ac_Flag", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -498,6 +501,46 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                         out[i + 5] = (byte) (ndz & 0xff);
                     }
                     data.setByteArray(key, out);
+                    break;
+                }
+                case AGRICRAFT_MULTIBLOCK: {
+                    if (!data.hasKey(key, 10)) break;
+                    NBTTagCompound mb = data.getCompoundTag(key);
+                    int sx = mb.getInteger("agricraftX2"), sy = mb.getInteger("agricraftY2"), sz = mb.getInteger("agricraftZ2");
+                    if (sx <= 0 || sy <= 0 || sz <= 0) break;
+                    int px = mb.getInteger("agricraftX"), py = mb.getInteger("agricraftY"), pz = mb.getInteger("agricraftZ");
+                    double[] moved = SchematicTransform.point(operation, px, py, pz, sx - 1, sy - 1, sz - 1);
+                    mb.setInteger("agricraftX", (int) Math.round(moved[0]));
+                    mb.setInteger("agricraftY", (int) Math.round(moved[1]));
+                    mb.setInteger("agricraftZ", (int) Math.round(moved[2]));
+                    int nsx = operation == 'Y' ? sz : operation == 'Z' ? sy : sx;
+                    int nsy = operation == 'X' ? sz : operation == 'Z' ? sx : sy;
+                    int nsz = operation == 'Y' ? sx : operation == 'X' ? sy : sz;
+                    mb.setInteger("agricraftX2", nsx);
+                    mb.setInteger("agricraftY2", nsy);
+                    mb.setInteger("agricraftZ2", nsz);
+                    break;
+                }
+                case AGRICRAFT_GRATE: {
+                    if (!data.hasKey(key, 99)) break;
+                    int orient = data.getShort(key);
+                    if (orient < 0 || orient > 2) break;
+                    ForgeDirection normal = orient == 0 ? ForgeDirection.SOUTH : orient == 1 ? ForgeDirection.EAST : ForgeDirection.UP;
+                    ForgeDirection turned = SchematicTransform.direction(operation, normal);
+                    int newOrient = turned == ForgeDirection.NORTH || turned == ForgeDirection.SOUTH ? 0
+                        : turned == ForgeDirection.WEST || turned == ForgeDirection.EAST ? 1 : 2;
+                    boolean flipped = turned == ForgeDirection.NORTH || turned == ForgeDirection.WEST || turned == ForgeDirection.DOWN;
+                    data.setShort(key, (short) newOrient);
+                    if (flipped) {
+                        if (data.hasKey("meta", 99)) {
+                            int offset = data.getShort("meta");
+                            if (offset >= 0 && offset <= 2) data.setShort("meta", (short) (2 - offset));
+                        }
+                        if (data.hasKey("weed", 99)) {
+                            int vines = data.getShort("weed");
+                            if (vines == 1 || vines == 2) data.setShort("weed", (short) (3 - vines));
+                        }
+                    }
                     break;
                 }
             }
