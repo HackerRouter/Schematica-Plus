@@ -47,6 +47,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
     static {
         // IndustrialCraft 2 (and IC2 based: Advanced Solar Panels, Nuclear Control panels, Compact Kinetic Generators)
         add("ic2.core.block.TileEntityBlock", ordinal("facing"));
+        add("advsolar.common.tiles.TileEntityBase", ordinal("facing"));
         // EnderIO
         add("crazypants.enderio.machine.AbstractMachineEntity", ordinal("facing"), sideKeys("face"));
         add("crazypants.enderio.machine.enchanter.TileEnchanter", ordinal("facing"));

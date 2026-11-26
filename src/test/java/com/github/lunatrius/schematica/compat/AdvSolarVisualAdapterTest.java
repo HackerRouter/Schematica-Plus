@@ -1,0 +1,53 @@
+package com.github.lunatrius.schematica.compat;
+
+import advsolar.common.tiles.TileEntityBase;
+import advsolar.common.tiles.TileEntityMolecularTransformer;
+import advsolar.common.tiles.TileEntityQGenerator;
+import net.minecraft.nbt.NBTTagCompound;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class AdvSolarVisualAdapterTest {
+    @Test public void capturesRestoresAndTransformsQuantumGenerator() throws Exception {
+        AdvSolarVisualAdapter adapter = new AdvSolarVisualAdapter();
+        TileEntityQGenerator source = new TileEntityQGenerator();
+        source.setTestFacing((short) 2);
+        source.active = true;
+        assertTrue(adapter.supports(source));
+        NBTTagCompound tag = adapter.capture(source);
+        TileEntityQGenerator preview = new TileEntityQGenerator();
+        preview.setTestFacing((short) 5);
+        preview.active = false;
+        adapter.restore(preview, tag);
+        assertEquals(2, preview.getFacing());
+        assertTrue(preview.getActive());
+        adapter.transformPreview(preview, 'Y');
+        assertEquals(5, preview.getFacing());
+        adapter.transformPreview(preview, 'x');
+        assertEquals(4, preview.getFacing());
+    }
+
+    @Test public void capturesRestoresAndTransformsMolecularTransformer() throws Exception {
+        AdvSolarVisualAdapter adapter = new AdvSolarVisualAdapter();
+        TileEntityMolecularTransformer source = new TileEntityMolecularTransformer();
+        source.setTestState((short) 3, true);
+        NBTTagCompound tag = adapter.capture(source);
+        TileEntityMolecularTransformer preview = new TileEntityMolecularTransformer();
+        preview.setTestState((short) 2, false);
+        adapter.restore(preview, tag);
+        assertEquals(3, preview.getFacing());
+        assertTrue(preview.isActive());
+        assertTrue(preview.getPrevActiveState());
+        adapter.transformPreview(preview, 'Y');
+        assertEquals(4, preview.getFacing());
+    }
+
+    @Test public void turnsSavedFacingInTileFacingAdapter() {
+        NBTTagCompound data = new NBTTagCompound();
+        data.setShort("facing", (short) 2);
+        TileFacingAdapter.apply(TileFacingAdapter.rulesFor(TileEntityBase.class.getName()), data, 'Y');
+        assertEquals((short) 5, data.getShort("facing"));
+        TileFacingAdapter.apply(TileFacingAdapter.rulesFor(TileEntityBase.class.getName()), data, 'x');
+        assertEquals((short) 4, data.getShort("facing"));
+    }
+}
