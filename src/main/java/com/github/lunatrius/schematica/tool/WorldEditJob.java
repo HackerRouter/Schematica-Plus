@@ -751,10 +751,14 @@ public final class WorldEditJob extends WorldEditTask {
         NBTTagCompound tag = (NBTTagCompound) entities.get(entityCursor++).copy();
         NBTTagList oldPos = tag.getTagList("Pos", 6);
         NBTTagList pos = new NBTTagList();
-        pos.appendTag(new NBTTagDouble(oldPos.func_150309_d(0) + x));
-        pos.appendTag(new NBTTagDouble(oldPos.func_150309_d(1) + y));
-        pos.appendTag(new NBTTagDouble(oldPos.func_150309_d(2) + z));
+        double ex = oldPos.func_150309_d(0) + x;
+        double ey = oldPos.func_150309_d(1) + y;
+        double ez = oldPos.func_150309_d(2) + z;
+        pos.appendTag(new NBTTagDouble(ex));
+        pos.appendTag(new NBTTagDouble(ey));
+        pos.appendTag(new NBTTagDouble(ez));
         tag.setTag("Pos", pos);
+        com.github.lunatrius.schematica.compat.TileNBTCompat.prepareEntityCopy(tag, ex, ey, ez);
         if (tag.hasKey("TileX")) {
             tag.setInteger("TileX", tag.getInteger("TileX") + x);
             tag.setInteger("TileY", tag.getInteger("TileY") + y);

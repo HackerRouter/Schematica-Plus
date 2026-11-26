@@ -74,6 +74,15 @@ public final class TileNBTCompat {
         }
     }
 
+    public static void prepareEntityCopy(NBTTagCompound tag, double x, double y, double z) {
+        if (tag == null) return;
+        if (tag.hasKey("StartPosNew", 11) || tag.hasKey("MovingPathNew", 9)) {
+            tag.setIntArray("StartPosNew", new int[] {(int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)});
+            tag.removeTag("MovingPathNew");
+            if (tag.hasKey("MovingPos", 99)) tag.setInteger("MovingPos", 0);
+        }
+    }
+
     public static void prepareCoFHCopy(NBTTagCompound tag, UUID player) {
         Class<?> type = typeOf(tag.getString("id"));
         if (type == null || Reflect.type(type, "cofh.api.tileentity.ISecurable") == null) return;

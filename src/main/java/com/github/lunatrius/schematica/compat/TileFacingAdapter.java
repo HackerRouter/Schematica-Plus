@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH }
 
     static final class Rule {
         final Kind kind;
@@ -233,6 +233,10 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("dan200.computercraft.shared.peripheral.common.TilePeripheralBase", ordinal("dir"));
         add("dan200.computercraft.shared.turtle.blocks.TileTurtle", ordinal("dir"));
         add("dan200.computercraft.shared.peripheral.monitor.TileMonitor", new Rule(Kind.CC_MONITOR, "xIndex", "xyz"));
+        add("noppes.npcs.blocks.tiles.TileBigSign", new Rule(Kind.HORIZONTAL, "SignRotation", "Yxz"));
+        add("noppes.npcs.blocks.tiles.TileBorder", new Rule(Kind.HORIZONTAL, "BorderRotation", "Yxz"));
+        add("noppes.npcs.blocks.tiles.TileCouchWood", new Rule(Kind.CNPC_COUCH, "CouchLeft", "xz"));
+        add("noppes.npcs.blocks.tiles.TileCouchWool", new Rule(Kind.CNPC_COUCH, "CouchLeft", "xz"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -248,6 +252,12 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
     private static List<Rule> rules(Object tile) {
         List<Rule> result = new ArrayList<>();
         for (Map.Entry<String, List<Rule>> entry : RULES.entrySet()) if (Reflect.is(tile, entry.getKey())) result.addAll(entry.getValue());
+        if (Reflect.is(tile, "noppes.npcs.blocks.tiles.TileColorable")) {
+            boolean eightWay = Reflect.is(tile, "noppes.npcs.blocks.tiles.TileBarrel")
+                || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileCampfire")
+                || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileLamp");
+            result.add(new Rule(eightWay ? Kind.ROTATION8 : Kind.HORIZONTAL, "BannerRotation", "Yxz"));
+        }
         return result;
     }
 
@@ -581,6 +591,29 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     } else if (operation == 'y') {
                         int h = data.getInteger("height");
                         if (h > 1 && data.hasKey("yIndex", 99)) data.setInteger("yIndex", h - 1 - data.getInteger("yIndex"));
+                    }
+                    break;
+                }
+                case ROTATION8: {
+                    NBTBase tag = data.getTag(key);
+                    if (!(tag instanceof NBTBase.NBTPrimitive)) break;
+                    int rotation = BlockMetaTransform.rotation16((((NBTBase.NBTPrimitive) tag).func_150287_d() & 7) * 2, operation) >> 1;
+                    data.setTag(key, tag instanceof NBTTagByte ? new NBTTagByte((byte) rotation)
+                        : tag instanceof NBTTagShort ? new NBTTagShort((short) rotation) : new NBTTagInt(rotation));
+                    break;
+                }
+                case CNPC_COUCH: {
+                    if (data.hasKey("CouchLeft") || data.hasKey("CouchRight")) {
+                        boolean left = data.getBoolean("CouchLeft");
+                        boolean right = data.getBoolean("CouchRight");
+                        data.setBoolean("CouchLeft", right);
+                        data.setBoolean("CouchRight", left);
+                    }
+                    if (data.hasKey("CouchCornerLeft") || data.hasKey("CouchCornerRight")) {
+                        boolean cornerLeft = data.getBoolean("CouchCornerLeft");
+                        boolean cornerRight = data.getBoolean("CouchCornerRight");
+                        data.setBoolean("CouchCornerLeft", cornerRight);
+                        data.setBoolean("CouchCornerRight", cornerLeft);
                     }
                     break;
                 }
