@@ -557,8 +557,20 @@ public final class BlockMetaTransform {
                 ForgeDirection turned = turn(op, ForgeDirection.getOrientation(meta % 6));
                 return kind * 6 + turned.ordinal();
             }
+            if (name.equals("mcjty.lib.container.GenericBlock")) {
+                return mcjtyGeneric(block, meta, op);
+            }
         }
         return -1;
+    }
+
+    private static int mcjtyGeneric(Block block, int meta, char op) {
+        try {
+            boolean horiz = (Boolean) block.getClass().getMethod("isHorizRotation").invoke(block);
+            return horiz ? direction(meta, 3, 0, new ForgeDirection[] {NORTH, SOUTH, WEST, EAST}, op) : ordinal(meta, 7, op, true, true);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return meta;
+        }
     }
 
     public static int transform(Block block, int meta, char op) {

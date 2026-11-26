@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS }
 
     static final class Rule {
         final Kind kind;
@@ -225,6 +225,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
             new Rule(Kind.INT3_OFFSET, "offset", ALL), new Rule(Kind.MIRROR_TOGGLE, "mirrored", "xz"));
         add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityTransformer", new Rule(Kind.ORDINAL, "postAttached", "Yxz"));
         add("blusunrize.immersiveengineering.common.blocks.metal.TileEntityFloodlight", ordinal("side"));
+        add("mcjty.rftools.blocks.shield.ShieldTEBase", new Rule(Kind.SHIELD_RELCOORDS, "relcoords", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -474,6 +475,29 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                 }
                 case MIRROR_TOGGLE: {
                     if (data.hasKey(key, 1)) data.setBoolean(key, !data.getBoolean(key));
+                    break;
+                }
+                case SHIELD_RELCOORDS: {
+                    if (!data.hasKey(key, 7)) break;
+                    byte[] raw = data.getByteArray(key);
+                    if (raw.length < 6 || raw.length % 6 != 0) break;
+                    byte[] out = new byte[raw.length];
+                    for (int i = 0; i < raw.length; i += 6) {
+                        short dx = (short) (((raw[i] & 0xff) << 8) | (raw[i + 1] & 0xff));
+                        short dy = (short) (((raw[i + 2] & 0xff) << 8) | (raw[i + 3] & 0xff));
+                        short dz = (short) (((raw[i + 4] & 0xff) << 8) | (raw[i + 5] & 0xff));
+                        double[] moved = SchematicTransform.point(operation, dx, dy, dz, 0, 0, 0);
+                        short ndx = (short) Math.round(moved[0]);
+                        short ndy = (short) Math.round(moved[1]);
+                        short ndz = (short) Math.round(moved[2]);
+                        out[i] = (byte) ((ndx >> 8) & 0xff);
+                        out[i + 1] = (byte) (ndx & 0xff);
+                        out[i + 2] = (byte) ((ndy >> 8) & 0xff);
+                        out[i + 3] = (byte) (ndy & 0xff);
+                        out[i + 4] = (byte) ((ndz >> 8) & 0xff);
+                        out[i + 5] = (byte) (ndz & 0xff);
+                    }
+                    data.setByteArray(key, out);
                     break;
                 }
             }

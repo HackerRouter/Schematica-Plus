@@ -186,6 +186,15 @@ public final class CoordinateLinks {
         add(excess + "TileEntitySmartPump", new Spec(point("", "chunkX", "currentY", "chunkZ", null), false, false, 'p'));
         add("remoteio.common.tile.TileRemoteInterface", point("position", "x", "y", "z", "dimension"), quarterTurns("axisY"));
         add("gravisuite.TileEntityRelocatorPortal", new Spec(point("", "parentPosX", "parentPosY", "parentPosZ", "parentDimId"), false, false, 'r'));
+        add("mcjty.rftools.blocks.spaceprojector.BuilderTileEntity",
+            new Spec("", "minBox", null, "maxBox", true, null, false, true),
+            new Spec("", "scan", null, "scan", true, null, false, true));
+        add("mcjty.rftools.blocks.spaceprojector.SpaceChamberControllerTileEntity",
+            new Spec("", "minCorner", null, "maxCorner", true, null, false, true));
+        add("mcjty.rftools.blocks.teleporter.MatterTransmitterTileEntity",
+            new Spec("", "dest", null, "dest", true, "dim", false, true));
+        add("mcjty.rftools.blocks.screens.ScreenControllerTileEntity",
+            new Spec("", "screensx", "screensy", "screensz", false, null, false, true));
     }
 
     private CoordinateLinks() {}
@@ -375,7 +384,10 @@ public final class CoordinateLinks {
             }
             NBTTagCompound tag = spec.path.isEmpty() ? root : root.hasKey(spec.path, 10) ? root.getCompoundTag(spec.path) : null;
             if (spec.arrays) {
-                if (tag != null) arrayBox(tag, spec, mapping);
+                if (tag != null) {
+                    if (spec.y != null) parallelArrays(tag, spec, mapping);
+                    else arrayBox(tag, spec, mapping, dimension, destination);
+                }
                 continue;
             }
             if (tag == null || spec.y == null && vertical || spec.x == null && tilting) continue;
@@ -526,7 +538,8 @@ public final class CoordinateLinks {
         }
     }
 
-    private static void arrayBox(NBTTagCompound tag, Spec spec, Mapping mapping) {
+    private static void arrayBox(NBTTagCompound tag, Spec spec, Mapping mapping, int dimension, int destination) {
+        if (spec.dimension != null && tag.hasKey(spec.dimension) && tag.getInteger(spec.dimension) != dimension) return;
         int[] min = tag.getIntArray(spec.x), max = tag.getIntArray(spec.z);
         if (min.length != 3 || max.length != 3) return;
         double[] a = mapping.map(new double[] {min[0], min[1], min[2]}), b = mapping.map(new double[] {max[0], max[1], max[2]});
@@ -537,6 +550,24 @@ public final class CoordinateLinks {
         }
         tag.setIntArray(spec.x, low);
         tag.setIntArray(spec.z, high);
+        if (spec.dimension != null && tag.hasKey(spec.dimension)) tag.setInteger(spec.dimension, destination);
+    }
+
+    private static void parallelArrays(NBTTagCompound tag, Spec spec, Mapping mapping) {
+        if (!tag.hasKey(spec.x, 11) || !tag.hasKey(spec.y, 11) || !tag.hasKey(spec.z, 11)) return;
+        int[] xs = tag.getIntArray(spec.x).clone();
+        int[] ys = tag.getIntArray(spec.y).clone();
+        int[] zs = tag.getIntArray(spec.z).clone();
+        if (xs.length != ys.length || xs.length != zs.length) return;
+        for (int i = 0; i < xs.length; i++) {
+            double[] moved = mapping.map(new double[] {xs[i], ys[i], zs[i]});
+            xs[i] = (int) Math.round(moved[0]);
+            ys[i] = (int) Math.round(moved[1]);
+            zs[i] = (int) Math.round(moved[2]);
+        }
+        tag.setIntArray(spec.x, xs);
+        tag.setIntArray(spec.y, ys);
+        tag.setIntArray(spec.z, zs);
     }
 
     private static double number(NBTTagCompound tag, String key) {
