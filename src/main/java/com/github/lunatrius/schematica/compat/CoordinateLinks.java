@@ -185,6 +185,7 @@ public final class CoordinateLinks {
         add(excess + "TileEntityVoidQuarry", new Spec(point("", "dx", "dy", "dz", null), false, false, 'q'));
         add(excess + "TileEntitySmartPump", new Spec(point("", "chunkX", "currentY", "chunkZ", null), false, false, 'p'));
         add("remoteio.common.tile.TileRemoteInterface", point("position", "x", "y", "z", "dimension"), quarterTurns("axisY"));
+        add("gravisuite.TileEntityRelocatorPortal", new Spec(point("", "parentPosX", "parentPosY", "parentPosZ", "parentDimId"), false, false, 'r'));
     }
 
     private CoordinateLinks() {}
@@ -353,6 +354,10 @@ public final class CoordinateLinks {
                 restartPump(root);
                 continue;
             }
+            if (spec.machine == 'r') {
+                clearRelocatorPortal(root);
+                continue;
+            }
             if (root.getBoolean(EXTERNAL_REMOTE) && "position".equals(spec.path)) continue;
             if (spec.turns) {
                 if (root.getBoolean(EXTERNAL_REMOTE)) {
@@ -407,6 +412,16 @@ public final class CoordinateLinks {
         tag.setByte("zInChunk", (byte) 0);
         tag.setByte("currentChunk", (byte) 0);
         tag.setBoolean("finished", false);
+    }
+
+    static void clearRelocatorPortal(NBTTagCompound tag) {
+        tag.setBoolean("parentPortal", false);
+        tag.removeTag("parentDimId");
+        tag.removeTag("parentPosX");
+        tag.removeTag("parentPosY");
+        tag.removeTag("parentPosZ");
+        tag.removeTag("entityList");
+        if (tag.hasKey("timerTicks")) tag.setInteger("timerTicks", 0);
     }
 
     private static int[] quarryArea(NBTTagCompound holder, Mapping mapping, int lowY, int highY) {

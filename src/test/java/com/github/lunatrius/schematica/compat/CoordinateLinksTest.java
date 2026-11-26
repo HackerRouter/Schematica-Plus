@@ -589,4 +589,31 @@ public class CoordinateLinksTest {
         assertEquals(0, tag.getByte("currentChunk"));
         assertFalse(tag.getBoolean("finished"));
     }
+
+    @Test public void relocatorPortalClearsTransientParentLinkOnPaste() {
+        List<CoordinateLinks.Spec> rules = CoordinateLinks.rulesFor("gravisuite.TileEntityRelocatorPortal");
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setInteger(CoordinateLinks.MARKER, 0);
+        tag.setInteger("x", 10); tag.setInteger("y", 64); tag.setInteger("z", 20);
+        tag.setBoolean("parentPortal", true);
+        tag.setInteger("parentDimId", -1);
+        tag.setDouble("parentPosX", 100.5);
+        tag.setDouble("parentPosY", 70.0);
+        tag.setDouble("parentPosZ", -40.5);
+        tag.setInteger("timerTicks", 250);
+        NBTTagList entities = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setString("entityID", "player-1");
+        entities.appendTag(entry);
+        tag.setTag("entityList", entities);
+        CoordinateLinks.paste(rules, tag, 50, 80, 90, 0);
+        assertFalse(tag.getBoolean("parentPortal"));
+        assertFalse(tag.hasKey("parentDimId"));
+        assertFalse(tag.hasKey("parentPosX"));
+        assertFalse(tag.hasKey("parentPosY"));
+        assertFalse(tag.hasKey("parentPosZ"));
+        assertFalse(tag.hasKey("entityList"));
+        assertEquals(0, tag.getInteger("timerTicks"));
+        assertFalse(tag.hasKey(CoordinateLinks.MARKER));
+    }
 }
