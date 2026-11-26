@@ -141,6 +141,8 @@ public final class BlockMetaTransform {
         for (String block : new String[] {"BlockArmorStand", "BlockPrintPress", "BlockTypeMachine"}) {
             MOD_HORIZONTAL.put("jds.bibliocraft.blocks." + block, new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
         }
+        MOD_HORIZONTAL.put("powercrystals.minefactoryreloaded.block.transport.BlockConveyor", new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
+        MOD_HORIZONTAL.put("powercrystals.minefactoryreloaded.block.BlockRedNetLogic", new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
     }
 
     private static final Set<String> HARVESTCRAFT_MACHINES = new HashSet<>(

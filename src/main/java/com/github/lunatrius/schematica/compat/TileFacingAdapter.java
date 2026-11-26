@@ -13,6 +13,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagDouble;
 import net.minecraft.nbt.NBTTagFloat;
 import net.minecraft.nbt.NBTTagInt;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagShort;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
@@ -27,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC }
 
     static final class Rule {
         final Kind kind;
@@ -213,6 +214,11 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("cofh.thermalexpansion.block.cache.TileCache", ordinal("Facing"));
         add("cofh.thermalexpansion.block.strongbox.TileStrongbox", ordinal("Facing"));
         add("cofh.thermaldynamics.block.TileTDBase", sideKeys("attachment"), sideKeys("facade"), sideKeys("conTypes"));
+        add("powercrystals.minefactoryreloaded.tile.base.TileEntityFactory", ordinal("rotation"));
+        add("powercrystals.minefactoryreloaded.tile.rednet.TileEntityRedNetCable", sideArray("sideSubnets"), sideArray("cableMode"));
+        add("powercrystals.minefactoryreloaded.tile.rednet.TileEntityRedNetEnergy", sideArray("SideMode"));
+        add("powercrystals.minefactoryreloaded.tile.transport.TileEntityPlasticPipe", sideArray("SideMode"));
+        add("powercrystals.minefactoryreloaded.tile.rednet.TileEntityRedNetLogic", new Rule(Kind.REDNET_LOGIC, "circuits", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -442,6 +448,31 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                         : tag instanceof NBTTagShort ? new NBTTagShort((short) mask) : new NBTTagInt(mask));
                     break;
                 }
+                case REDNET_LOGIC: {
+                    if (!data.hasKey(key, 9)) break;
+                    NBTTagList circuits = data.getTagList(key, 10);
+                    for (int i = 0; i < circuits.tagCount(); i++) {
+                        NBTTagCompound circuit = circuits.getCompoundTagAt(i);
+                        transformRedNetPins(circuit, "inputPins", operation);
+                        transformRedNetPins(circuit, "outputPins", operation);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+
+    private static void transformRedNetPins(NBTTagCompound circuit, String listKey, char operation) {
+        if (!circuit.hasKey(listKey, 9)) return;
+        NBTTagList pins = circuit.getTagList(listKey, 10);
+        for (int i = 0; i < pins.tagCount(); i++) {
+            NBTTagCompound pin = pins.getCompoundTagAt(i);
+            if (!pin.hasKey("buffer", 99)) continue;
+            int buffer = pin.getInteger("buffer");
+            if (buffer >= 0 && buffer < 6) {
+                pin.setInteger("buffer", SchematicTransform.direction(operation, ForgeDirection.getOrientation(buffer)).ordinal());
+            } else if (buffer >= 6 && buffer < 12) {
+                pin.setInteger("buffer", SchematicTransform.direction(operation, ForgeDirection.getOrientation(buffer - 6)).ordinal() + 6);
             }
         }
     }
