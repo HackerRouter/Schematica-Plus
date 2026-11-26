@@ -345,4 +345,14 @@ public class TileFacingAdapterTest {
         turned("com.draco18s.artifacts.entity.TileEntityDisplayPedestal", tag, "x");
         assertEquals(270, tag.getInteger("rotation"));
     }
+
+    @Test public void projectZuluMobHeadsTurnsAndMirrorsRotation16() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setByte("Rot", (byte) 3);
+        turned("com.stek101.projectzulu.common.blocks.heads.TileEntityMobHeads", tag, "Y");
+        assertEquals((byte) 7, tag.getByte("Rot"));
+        turned("com.stek101.projectzulu.common.blocks.heads.TileEntityMobHeads", tag, "x");
+        assertEquals((byte) 9, tag.getByte("Rot"));
+        assertEquals(1, tag.getTag("Rot").getId());
+    }
 }
