@@ -47,6 +47,7 @@ public final class VisualAdapters {
         register(new BotaniaVisualAdapter());
         register(new AdvSolarVisualAdapter());
         register(new TileFacingAdapter());
+        register(new CoFHVisualAdapter());
         register(new NamedFieldsAdapter("stevesaddons:rf_node", "stevesaddons.tileentities.TileEntityRFNode", "inputSides", "outputSides"));
     }
 

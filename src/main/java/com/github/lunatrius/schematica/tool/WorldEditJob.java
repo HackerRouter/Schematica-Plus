@@ -695,6 +695,7 @@ public final class WorldEditJob extends WorldEditTask {
         if (pasteTile != null) {
             pasteTile = CoordinateLinks.paste((NBTTagCompound) pasteTile.copy(), wx, wy, wz, world.provider.dimensionId);
             CoordinateLinks.prepareStationCopy(pasteTile, player);
+            com.github.lunatrius.schematica.compat.TileNBTCompat.prepareCoFHCopy(pasteTile, player);
         }
         boolean written = false;
         if (silentPlacement != null) {

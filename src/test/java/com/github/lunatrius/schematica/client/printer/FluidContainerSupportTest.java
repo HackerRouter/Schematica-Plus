@@ -30,4 +30,9 @@ public class FluidContainerSupportTest {
         assertEquals(FluidContainerSupport.Use.BUCKET,
             FluidContainerSupport.use(new mods.railcraft.common.fluids.ItemBucketRailcraft()));
     }
+
+    @Test public void acceptsCoFHBucketsWithoutRequiringVanillaBucketInheritance() {
+        assertEquals(FluidContainerSupport.Use.BUCKET,
+            FluidContainerSupport.use(new cofh.core.item.ItemBucket()));
+    }
 }

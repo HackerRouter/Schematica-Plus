@@ -1,11 +1,14 @@
 package com.github.lunatrius.schematica.compat;
 
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import cpw.mods.fml.relauncher.ReflectionHelper;
 
 public final class TileNBTCompat {
+    private static Map<?, ?> idToClass;
+
     private TileNBTCompat() {}
 
     public static NBTTagCompound write(TileEntity tile) {
@@ -43,5 +46,33 @@ public final class TileNBTCompat {
         tag.setInteger("bspaceid", ((Number) Reflect.get(tile, "id")).intValue());
         Reflect.call(Reflect.get(tile, "coreUpgrades"), "writeToNBT", new Class<?>[] { NBTTagCompound.class }, tag);
         tag.setTag("storage", ((NBTTagCompound) Reflect.call(Reflect.call(tile, "getStorage"), "writeTagCompound")).copy());
+    }
+
+    public static void prepareCoFHCopy(NBTTagCompound tag, UUID player) {
+        Class<?> type = typeOf(tag.getString("id"));
+        if (type == null || Reflect.type(type, "cofh.api.tileentity.ISecurable") == null) return;
+        boolean tesseract = Reflect.type(type, "cofh.thermalexpansion.block.ender.TileTesseract") != null;
+        sanitizeCoFHSecurity(tag, player, tesseract);
+    }
+
+    static void sanitizeCoFHSecurity(NBTTagCompound tag, UUID player, boolean tesseract) {
+        String ownerUuid = tag.hasKey("OwnerUUID", 8) ? tag.getString("OwnerUUID") : "";
+        boolean foreignOwner = !ownerUuid.isEmpty() && (player == null || !ownerUuid.equalsIgnoreCase(player.toString()));
+        boolean locked = tag.hasKey("Access", 1) && tag.getByte("Access") != 0;
+        if (!foreignOwner && !(player == null && locked)) return;
+        tag.setByte("Access", (byte) 0);
+        tag.removeTag("OwnerUUID");
+        tag.removeTag("Owner");
+        if (tesseract && tag.hasKey("Frequency", 3)) tag.setInteger("Frequency", -1);
+    }
+
+    private static Class<?> typeOf(String id) {
+        try {
+            if (idToClass == null) idToClass = ReflectionHelper.getPrivateValue(TileEntity.class, null, "nameToClassMap", "field_145855_i");
+            Object type = idToClass.get(id);
+            return type instanceof Class ? (Class<?>) type : null;
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 }

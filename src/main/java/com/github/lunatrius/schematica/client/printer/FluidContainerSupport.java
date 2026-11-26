@@ -21,7 +21,8 @@ final class FluidContainerSupport {
         @Override protected FluidContainerSupport computeValue(Class<?> type) {
             for (Class<?> parent = type; parent != null; parent = parent.getSuperclass()) {
                 String name = parent.getName();
-                if (name.equals("mods.railcraft.common.fluids.ItemBucketRailcraft")) {
+                if (name.equals("mods.railcraft.common.fluids.ItemBucketRailcraft")
+                    || name.equals("cofh.core.item.ItemBucket")) {
                     return new FluidContainerSupport(Use.BUCKET, null, null);
                 }
                 if (name.equals("gregtech.common.items.ItemVolumetricFlask")

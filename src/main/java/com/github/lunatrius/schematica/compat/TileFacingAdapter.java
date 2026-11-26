@@ -208,6 +208,11 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.stek101.projectzulu.common.blocks.heads.TileEntityMobHeads", new Rule(Kind.ROTATION16, "Rot", ALL));
         add("gcewing.prospecting.BaseTileEntity", new Rule(Kind.SIDE_TURN, "side", ALL));
         add("extracells.tileentity.TileEntityFluidInterface", sideKeys("tank#"), sideKeys("filter#"));
+        add("cofh.thermalexpansion.block.TileReconfigurable", ordinal("Facing"), sideArray("SideCache"));
+        add("cofh.thermalexpansion.block.dynamo.TileDynamoBase", ordinal("Facing"));
+        add("cofh.thermalexpansion.block.cache.TileCache", ordinal("Facing"));
+        add("cofh.thermalexpansion.block.strongbox.TileStrongbox", ordinal("Facing"));
+        add("cofh.thermaldynamics.block.TileTDBase", sideKeys("attachment"), sideKeys("facade"), sideKeys("conTypes"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
