@@ -308,4 +308,18 @@ public class TileFacingAdapterTest {
         assertEquals(7, tag.getInteger("facing"));
         assertEquals(5, tag.getInteger("placedFacing"));
     }
+
+    @Test public void tfcScalesTurnsAndMirrorsDirectionByte() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setByte("direction", (byte) 0);
+        turned("weightingscales.TEScale", tag, "Y");
+        assertEquals((byte) 1, tag.getByte("direction"));
+        turned("weightingscales.TEScale", tag, "z");
+        assertEquals((byte) 3, tag.getByte("direction"));
+        turned("weightingscales.TEScale", tag, "Y");
+        assertEquals((byte) 0, tag.getByte("direction"));
+        turned("weightingscales.TEScale", tag, "x");
+        assertEquals((byte) 2, tag.getByte("direction"));
+        assertEquals(1, tag.getTag("direction").getId());
+    }
 }
