@@ -219,6 +219,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("powercrystals.minefactoryreloaded.tile.rednet.TileEntityRedNetEnergy", sideArray("SideMode"));
         add("powercrystals.minefactoryreloaded.tile.transport.TileEntityPlasticPipe", sideArray("SideMode"));
         add("powercrystals.minefactoryreloaded.tile.rednet.TileEntityRedNetLogic", new Rule(Kind.REDNET_LOGIC, "circuits", ALL));
+        add("erogenousbeef.bigreactors.common.tileentity.base.TileEntityBeefBase", ordinal("facing"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }

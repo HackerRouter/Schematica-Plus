@@ -48,6 +48,7 @@ public final class VisualAdapters {
         register(new AdvSolarVisualAdapter());
         register(new TileFacingAdapter());
         register(new CoFHVisualAdapter());
+        register(new BigReactorsVisualAdapter());
         register(new NamedFieldsAdapter("stevesaddons:rf_node", "stevesaddons.tileentities.TileEntityRFNode", "inputSides", "outputSides"));
     }
 
