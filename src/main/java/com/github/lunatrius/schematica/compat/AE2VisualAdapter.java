@@ -45,6 +45,11 @@ final class AE2VisualAdapter implements ISchematicVisualAdapter {
         for (String name : new String[] {"TileFluidBuffer", "TileLevelMaintainer", "TileSuperStockReplenisher"}) {
             FIELDS.put("com.glodblock.github.common.tile." + name, new String[] {"isPowered"});
         }
+        FIELDS.put("extracells.part.PartECBase", new String[] {"isActive", "isPowerd"});
+        FIELDS.put("extracells.part.PartFluidLevelEmitter", new String[] {"clientRedstoneOutput"});
+        FIELDS.put("extracells.part.PartFluidStorageMonitor", new String[] {"fluid", "amount", "locked"});
+        FIELDS.put("extracells.part.PartDrive", new String[] {"cellStatuses"});
+        FIELDS.put("extracells.part.PartFluidInterface", new String[] {"tank", "fluidFilter"});
     }
 
     private static void fields(String name, String... fields) { FIELDS.put("appeng." + name, fields); }

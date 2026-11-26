@@ -125,6 +125,8 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("com.darkona.adventurebackpack.block.BlockAdventureBackpack", HORIZONTAL);
         Collections.addAll(MOD_WALL, "de.katzenpapst.amunra.block.BlockARChest", "flaxbeard.thaumicexploration.block.BlockBoundChest",
             "flaxbeard.thaumicexploration.block.BlockThinkTank", "com.glodblock.github.common.block.BlockWalrus",
+            "extracells.block.BlockWalrus", "extracells.block.BlockHardMEDrive$", "extracells.block.BlockHardMEDrive",
+            "extracells.block.BlockVibrationChamberFluid",
             "micdoodle8.mods.galacticraft.core.blocks.BlockT1TreasureChest", "micdoodle8.mods.galacticraft.planets.mars.blocks.BlockTier2TreasureChest",
             "micdoodle8.mods.galacticraft.planets.asteroids.blocks.BlockTier3TreasureChest", "mods.railcraft.common.blocks.tracks.BlockTrackElevator");
         Collections.addAll(MOD_ANY_SIDE, "de.keridos.floodlights.block.BlockFL", "pcl.opensecurity.blocks.BlockOSBase",

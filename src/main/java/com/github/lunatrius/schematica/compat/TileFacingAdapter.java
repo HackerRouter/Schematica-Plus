@@ -207,6 +207,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.draco18s.artifacts.entity.TileEntityDisplayPedestal", new Rule(Kind.YAW, "rotation", ALL));
         add("com.stek101.projectzulu.common.blocks.heads.TileEntityMobHeads", new Rule(Kind.ROTATION16, "Rot", ALL));
         add("gcewing.prospecting.BaseTileEntity", new Rule(Kind.SIDE_TURN, "side", ALL));
+        add("extracells.tileentity.TileEntityFluidInterface", sideKeys("tank#"), sideKeys("filter#"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }

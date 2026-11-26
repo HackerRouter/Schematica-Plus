@@ -17,6 +17,7 @@ public final class AE2Items {
 
     /** AE2's client facade stream omits the registry names present on crafted items. */
     public static NBTTagCompound materialTag(ItemStack stack) {
+        if (Reflect.is(stack.getItem(), "extracells.item.ItemPartECBase")) return null;
         NBTTagCompound tag = stack.hasTagCompound() ? (NBTTagCompound) stack.getTagCompound().copy() : null;
         if (tag == null || !Reflect.is(stack.getItem(), "appeng.items.parts.ItemFacade")) return tag;
         try {

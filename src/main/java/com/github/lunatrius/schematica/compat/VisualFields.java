@@ -10,6 +10,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.ForgeDirection;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidTank;
 
@@ -38,6 +40,9 @@ final class VisualFields {
         if (Modifier.isFinal(field.getModifiers())) {
             if (type.isArray() && old != null && value != null && Array.getLength(old) == Array.getLength(value)) {
                 System.arraycopy(value, 0, old, 0, Array.getLength(old));
+            } else if (type == FluidTank.class && old != null && value != null) {
+                ((FluidTank) old).setCapacity(((FluidTank) value).getCapacity());
+                ((FluidTank) old).setFluid(((FluidTank) value).getFluid());
             }
         } else {
             field.set(target, value);
@@ -60,7 +65,7 @@ final class VisualFields {
 
     private static boolean supported(Class<?> type) {
         return type.isPrimitive() || type == String.class || type.isEnum() || type == EnumSet.class
-            || type == ItemStack.class || type == FluidStack.class || type == FluidTank.class
+            || type == ItemStack.class || type == Fluid.class || type == FluidStack.class || type == FluidTank.class
             || (type.isArray() && !type.getComponentType().isArray() && supported(type.getComponentType()));
     }
 
@@ -90,7 +95,8 @@ final class VisualFields {
             ItemStack stack = (ItemStack) value;
             tag.setString("Item", Item.itemRegistry.getNameForObject(stack.getItem()));
             tag.setTag("Value", stack.writeToNBT(new NBTTagCompound()));
-        } else if (type == FluidStack.class) tag.setTag("Value", ((FluidStack) value).writeToNBT(new NBTTagCompound()));
+        } else if (type == Fluid.class) tag.setString("Value", ((Fluid) value).getName());
+        else if (type == FluidStack.class) tag.setTag("Value", ((FluidStack) value).writeToNBT(new NBTTagCompound()));
         else if (type == FluidTank.class) {
             tag.setInteger("Capacity", ((FluidTank) value).getCapacity());
             tag.setTag("Value", ((FluidTank) value).writeToNBT(new NBTTagCompound()));
@@ -114,7 +120,7 @@ final class VisualFields {
         }
         int nbtType = type == boolean.class || type == byte.class ? 1 : type == short.class ? 2
             : type == int.class || type == char.class || type == EnumSet.class ? 3 : type == long.class ? 4
-            : type == float.class ? 5 : type == double.class ? 6 : type == String.class || type.isEnum() ? 8
+            : type == float.class ? 5 : type == double.class ? 6 : type == String.class || type.isEnum() || type == Fluid.class ? 8
             : type.isArray() ? 9 : 10;
         if (!tag.hasKey("Value", nbtType)) throw new IllegalArgumentException("Missing visual field value");
         if (type == boolean.class) return tag.getBoolean("Value");
@@ -146,6 +152,7 @@ final class VisualFields {
             stack.setShort("id", (short) Item.getIdFromItem(item));
             return ItemStack.loadItemStackFromNBT(stack);
         }
+        if (type == Fluid.class) return FluidRegistry.getFluid(tag.getString("Value"));
         if (type == FluidStack.class) return FluidStack.loadFluidStackFromNBT(tag.getCompoundTag("Value"));
         if (type == FluidTank.class) {
             if (tag.getInteger("Capacity") < 0) throw new IllegalArgumentException("Invalid visual tank capacity");
