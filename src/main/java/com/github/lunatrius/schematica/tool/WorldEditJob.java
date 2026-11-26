@@ -661,6 +661,7 @@ public final class WorldEditJob extends WorldEditTask {
         Block block = kind == Kind.PASTE ? GameData.getBlockRegistry().getObjectById(blocks[index] & 0xffff) : replacement;
         int meta = kind == Kind.PASTE ? metadata[index] & 0xffff : replacementMeta;
         if (block == null) return false;
+        if (kind == Kind.PASTE && com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) return false;
         if (phase == 2) {
             if (!placed.get(index) || failedBlocks.get(index) || pasteWithoutUpdates) return false;
             // Later chest placement can turn the other half; preserve normal changes to other blocks.

@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.compat;
 
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import cpw.mods.fml.relauncher.ReflectionHelper;
@@ -72,6 +73,30 @@ public final class TileNBTCompat {
         if (Reflect.type(type, "openperipheral.addons.glasses.TileEntityGlassesBridge") != null) {
             tag.removeTag("guid");
         }
+        if (Reflect.type(type, "org.dave.CompactMachines.tileentity.TileEntityMachine") != null) {
+            tag.setInteger("coords", -1);
+            tag.setInteger("entangle-id", 0);
+        }
+        if (Reflect.type(type, "org.dave.CompactMachines.tileentity.TileEntityInterface") != null) {
+            tag.setInteger("coords", -1);
+        }
+        if (Reflect.type(type, "sync.common.tileentity.TileEntityDualVertical") != null) {
+            tag.setString("playerName", "");
+            tag.setTag("playerNBT", new NBTTagCompound());
+            tag.setBoolean("isHomeUnit", false);
+            tag.setBoolean("vacating", false);
+            if (tag.hasKey("occupied")) tag.setBoolean("occupied", false);
+            if (tag.hasKey("syncing")) tag.setBoolean("syncing", false);
+            if (tag.hasKey("constructionProgress")) tag.setFloat("constructionProgress", 0.0F);
+        }
+        if (Reflect.type(type, "com.rwtema.funkylocomotion.blocks.TileTeleport") != null) {
+            tag.setInteger("ID", 0);
+        }
+    }
+
+    public static boolean isTransientBlock(Block block) {
+        return Reflect.is(block, "mrtjp.relocation.BlockMovingRow")
+            || Reflect.is(block, "com.rwtema.funkylocomotion.blocks.BlockMoving");
     }
 
     public static void prepareEntityCopy(NBTTagCompound tag, double x, double y, double z) {

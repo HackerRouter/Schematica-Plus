@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH, CC_ORIENT }
 
     static final class Rule {
         final Kind kind;
@@ -237,6 +237,11 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("noppes.npcs.blocks.tiles.TileBorder", new Rule(Kind.HORIZONTAL, "BorderRotation", "Yxz"));
         add("noppes.npcs.blocks.tiles.TileCouchWood", new Rule(Kind.CNPC_COUCH, "CouchLeft", "xz"));
         add("noppes.npcs.blocks.tiles.TileCouchWool", new Rule(Kind.CNPC_COUCH, "CouchLeft", "xz"));
+        add("org.dave.CompactMachines.tileentity.TileEntityInterface", ordinal("side"));
+        add("sync.common.tileentity.TileEntityDualVertical", new Rule(Kind.HORIZONTAL, "face", "Yxz"));
+        add("sync.common.tileentity.TileEntityTreadmill", new Rule(Kind.HORIZONTAL, "face", "Yxz"));
+        add("com.rwtema.funkylocomotion.blocks.TileSlider", ordinal("SlideDirection"));
+        add("mrtjp.mcframes.TileMotor", new Rule(Kind.CC_ORIENT, "orient", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -615,6 +620,14 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                         data.setBoolean("CouchCornerLeft", cornerRight);
                         data.setBoolean("CouchCornerRight", cornerLeft);
                     }
+                    break;
+                }
+                case CC_ORIENT: {
+                    NBTBase tag = data.getTag(key);
+                    if (!(tag instanceof NBTBase.NBTPrimitive)) break;
+                    int orient = MultipartTransforms.orientation(((NBTBase.NBTPrimitive) tag).func_150287_d() & 255, operation);
+                    data.setTag(key, tag instanceof NBTTagByte ? new NBTTagByte((byte) orient)
+                        : tag instanceof NBTTagShort ? new NBTTagShort((short) orient) : new NBTTagInt(orient));
                     break;
                 }
             }

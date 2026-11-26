@@ -543,7 +543,8 @@ public final class BlockMetaTransform {
             if (name.equals("tuhljin.automagy.blocks.BlockMawHungry")) return ordinal(meta, 7, op, true, true);
             if (name.equals("thaumcraft.common.blocks.BlockMirror") || name.equals("com.rwtema.extrautils.tileentity.transfernodes.BlockTransferNode")
                 || name.equals("tuhljin.automagy.blocks.BlockTallyBase")
-                || name.equals("com.rwtema.extrautils.block.BlockSpike")) {
+                || name.equals("com.rwtema.extrautils.block.BlockSpike")
+                || name.equals("com.rwtema.funkylocomotion.blocks.BlockPusher")) {
                 return meta < 12 ? meta / 6 * 6 + turn(op, ForgeDirection.getOrientation(meta % 6)).ordinal() : meta;
             }
             if (name.equals("thaumcraft.common.blocks.BlockArcaneDoor")) return door(meta, op);
