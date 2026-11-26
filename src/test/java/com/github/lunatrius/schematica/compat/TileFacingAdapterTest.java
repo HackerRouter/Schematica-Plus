@@ -355,4 +355,16 @@ public class TileFacingAdapterTest {
         assertEquals((byte) 9, tag.getByte("Rot"));
         assertEquals(1, tag.getTag("Rot").getId());
     }
+
+    @Test public void prospectingCraftTurnsAndMirrorsSideTurn() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setByte("side", (byte) 2);
+        tag.setByte("turn", (byte) 0);
+        turned("gcewing.prospecting.BaseTileEntity", tag, "Y");
+        assertEquals((byte) 5, tag.getByte("side"));
+        assertEquals((byte) 0, tag.getByte("turn"));
+        turned("gcewing.prospecting.BaseTileEntity", tag, "xx");
+        assertEquals((byte) 5, tag.getByte("side"));
+        assertEquals((byte) 0, tag.getByte("turn"));
+    }
 }
