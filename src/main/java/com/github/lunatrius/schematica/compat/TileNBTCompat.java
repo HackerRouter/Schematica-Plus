@@ -48,6 +48,32 @@ public final class TileNBTCompat {
         tag.setTag("storage", ((NBTTagCompound) Reflect.call(Reflect.call(tile, "getStorage"), "writeTagCompound")).copy());
     }
 
+    public static void prepareCopy(NBTTagCompound tag, UUID player) {
+        if (tag == null) return;
+        prepareCoFHCopy(tag, player);
+        Class<?> type = typeOf(tag.getString("id"));
+        if (type == null) return;
+        sanitizeModCopy(type, tag);
+    }
+
+    static void sanitizeModCopy(Class<?> type, NBTTagCompound tag) {
+        if (Reflect.type(type, "dan200.computercraft.shared.computer.blocks.TileComputerBase") != null) {
+            tag.removeTag("computerID");
+            tag.removeTag("instanceID");
+        }
+        if (Reflect.type(type, "dan200.computercraft.shared.peripheral.diskdrive.TileDiskDrive") != null
+            && tag.hasKey("item", 10)) {
+            NBTTagCompound item = tag.getCompoundTag("item");
+            if (item.hasKey("tag", 10)) item.getCompoundTag("tag").removeTag("diskID");
+        }
+        if (Reflect.type(type, "dan200.computercraft.shared.peripheral.modem.TileCable") != null) {
+            tag.removeTag("peripheralID");
+        }
+        if (Reflect.type(type, "openperipheral.addons.glasses.TileEntityGlassesBridge") != null) {
+            tag.removeTag("guid");
+        }
+    }
+
     public static void prepareCoFHCopy(NBTTagCompound tag, UUID player) {
         Class<?> type = typeOf(tag.getString("id"));
         if (type == null || Reflect.type(type, "cofh.api.tileentity.ISecurable") == null) return;

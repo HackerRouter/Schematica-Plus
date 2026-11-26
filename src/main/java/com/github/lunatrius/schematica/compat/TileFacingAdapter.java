@@ -28,7 +28,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR }
 
     static final class Rule {
         final Kind kind;
@@ -230,6 +230,9 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.InfinityRaider.AgriCraft.tileentity.irrigation.TileEntityTank", new Rule(Kind.AGRICRAFT_MULTIBLOCK, "agricraft_MultiBlock", ALL));
         add("com.InfinityRaider.AgriCraft.tileentity.decoration.TileEntityGrate", new Rule(Kind.AGRICRAFT_GRATE, "ac_Flag", ALL));
         add("mekanism.common.tile.TileEntityBasicBlock", new Rule(Kind.MEKANISM_BASIC, "facing", ALL));
+        add("dan200.computercraft.shared.peripheral.common.TilePeripheralBase", ordinal("dir"));
+        add("dan200.computercraft.shared.turtle.blocks.TileTurtle", ordinal("dir"));
+        add("dan200.computercraft.shared.peripheral.monitor.TileMonitor", new Rule(Kind.CC_MONITOR, "xIndex", "xyz"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -569,6 +572,16 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     }
                     data.setTag(key, tag instanceof NBTTagByte ? new NBTTagByte((byte) newFacing)
                         : tag instanceof NBTTagShort ? new NBTTagShort((short) newFacing) : new NBTTagInt(newFacing));
+                    break;
+                }
+                case CC_MONITOR: {
+                    if (operation == 'x' || operation == 'z') {
+                        int w = data.getInteger("width");
+                        if (w > 1 && data.hasKey("xIndex", 99)) data.setInteger("xIndex", w - 1 - data.getInteger("xIndex"));
+                    } else if (operation == 'y') {
+                        int h = data.getInteger("height");
+                        if (h > 1 && data.hasKey("yIndex", 99)) data.setInteger("yIndex", h - 1 - data.getInteger("yIndex"));
+                    }
                     break;
                 }
             }
