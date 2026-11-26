@@ -12,7 +12,8 @@ import com.github.lunatrius.schematica.api.ISchematicVisualAdapter;
 final class GalacticraftVisualAdapter implements ISchematicVisualAdapter {
     private static final String VECTOR = "micdoodle8.mods.galacticraft.api.vector.BlockVec3";
     private static final String ENERGY = "micdoodle8.mods.galacticraft.core.energy.tile.EnergyStorage";
-    private static final String ANNOTATION = "micdoodle8.mods.galacticraft.core.util.Annotations$NetworkedField";
+    private static final String GTNH_ANNOTATION = "micdoodle8.mods.galacticraft.core.util.Annotations$NetworkedField";
+    private static final String MICCORE_ANNOTATION = "micdoodle8.mods.miccore.Annotations$NetworkedField";
     private static final String[] ENERGY_FIELDS = {"energy", "capacity", "maxReceive", "maxExtract", "maxExtractRemaining"};
 
     @Override public String id() { return "galacticraft:networked_fields"; }
@@ -22,7 +23,8 @@ final class GalacticraftVisualAdapter implements ISchematicVisualAdapter {
 
     private boolean clientField(Field field) throws ReflectiveOperationException {
         for (Annotation annotation : field.getAnnotations()) {
-            if (annotation.annotationType().getName().equals(ANNOTATION)) {
+            String name = annotation.annotationType().getName();
+            if (name.equals(GTNH_ANNOTATION) || name.equals(MICCORE_ANNOTATION)) {
                 Object side = annotation.annotationType().getMethod("targetSide").invoke(annotation);
                 return side instanceof Enum<?> && ((Enum<?>) side).name().equals("CLIENT");
             }
@@ -74,7 +76,6 @@ final class GalacticraftVisualAdapter implements ISchematicVisualAdapter {
     private static final String[] SOLAR = {"micdoodle8.mods.galacticraft.core.tile.TileEntitySolar",
         "galaxyspace.core.tile.machine.TileEntitySolarPanel", "galaxyspace.core.tile.machine.TileEntitySolarWind"};
 
-    /** Solar panels turn toward the sun only while ticking; the preview shows them where they would settle now. */
     @Override public void beforeRender(TileEntity tile, float partialTicks) throws Exception {
         String type = null;
         for (String solar : SOLAR) if (Reflect.is(tile, solar)) type = solar;
@@ -86,7 +87,6 @@ final class GalacticraftVisualAdapter implements ISchematicVisualAdapter {
             world.isDaytime() && !world.isRaining() && !world.isThundering(), simple));
     }
 
-    /** The angle TileEntitySolar.updateEntity converges to for a celestial angle (0-1) and weather. */
     static float solarAngle(float celestial, boolean clearDay, boolean simple) {
         if (simple) return clearDay ? 77.5F : 257.5F;
         float angle = (celestial + (celestial - 0.7845194F < 0 ? 1.0F - 0.7845194F : -0.7845194F)) * 360.0F % 360.0F;
