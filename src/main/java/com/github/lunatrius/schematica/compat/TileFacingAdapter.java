@@ -203,6 +203,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.gtnewhorizons.galaxia.registry.block.GalaxiaMultiblockBase", new Rule(Kind.EXTENDED_INDEX, "facing", ALL), ordinal("placedFacing"));
         add("li.cil.oc.common.tileentity.traits.Rotatable", new Rule(Kind.ORDINAL, "oc:yaw", "Yxz"), new Rule(Kind.ORDINAL, "oc:pitch", "y"));
         add("weightingscales.TEScale", new Rule(Kind.HORIZONTAL, "direction", ALL, biblio));
+        add("at.flabs.betterfurnaces.core.TileEntityBetterFurnace", ordinal("face"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }

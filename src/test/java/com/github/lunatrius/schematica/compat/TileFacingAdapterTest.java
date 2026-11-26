@@ -322,4 +322,14 @@ public class TileFacingAdapterTest {
         assertEquals((byte) 2, tag.getByte("direction"));
         assertEquals(1, tag.getTag("direction").getId());
     }
+
+    @Test public void betterFurnacesTurnsAndMirrorsFaceByte() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setByte("face", (byte) 2);
+        turned("at.flabs.betterfurnaces.core.TileEntityBetterFurnace", tag, "Y");
+        assertEquals((byte) 5, tag.getByte("face"));
+        turned("at.flabs.betterfurnaces.core.TileEntityBetterFurnace", tag, "x");
+        assertEquals((byte) 4, tag.getByte("face"));
+        assertEquals(1, tag.getTag("face").getId());
+    }
 }
