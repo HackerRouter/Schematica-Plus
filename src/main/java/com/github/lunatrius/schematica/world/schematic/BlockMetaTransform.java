@@ -128,12 +128,13 @@ public final class BlockMetaTransform {
             "extracells.block.BlockWalrus", "extracells.block.BlockHardMEDrive$", "extracells.block.BlockHardMEDrive",
             "extracells.block.BlockVibrationChamberFluid",
             "micdoodle8.mods.galacticraft.core.blocks.BlockT1TreasureChest", "micdoodle8.mods.galacticraft.planets.mars.blocks.BlockTier2TreasureChest",
-            "micdoodle8.mods.galacticraft.planets.asteroids.blocks.BlockTier3TreasureChest", "mods.railcraft.common.blocks.tracks.BlockTrackElevator");
+            "micdoodle8.mods.galacticraft.planets.asteroids.blocks.BlockTier3TreasureChest", "mods.railcraft.common.blocks.tracks.BlockTrackElevator",
+            "zmaster587.libVulpes.block.RotatableBlock");
         Collections.addAll(MOD_ANY_SIDE, "de.keridos.floodlights.block.BlockFL", "pcl.opensecurity.blocks.BlockOSBase",
             "vswe.stevesfactory.blocks.BlockCableCluster", "vswe.stevesfactory.blocks.BlockCableDirectionAdvanced",
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
             "com.kentington.thaumichorizons.common.blocks.BlockTransductionAmplifier", "micdoodle8.mods.galacticraft.core.blocks.BlockBrightLamp",
-            "com.hbm.blocks.network.BlockCraneBase");
+            "com.hbm.blocks.network.BlockCraneBase", "zmaster587.libVulpes.block.BlockFullyRotatable");
         Collections.addAll(MOD_TORCH, "micdoodle8.mods.galacticraft.core.blocks.BlockGlowstoneTorch",
             "micdoodle8.mods.galacticraft.core.blocks.BlockUnlitTorch", "micdoodle8.mods.galacticraft.core.blocks.BlockSpinThruster");
         // Extra Utilities conveyors: (yaw quarter + 2) % 4

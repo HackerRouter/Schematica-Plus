@@ -199,6 +199,7 @@ public final class CoordinateLinks {
         add("mekanism.common.tile.TileEntityDigitalMiner", point("", null, "minY", null, null), point("", null, "maxY", null, null));
         add("defense.common.tile.TileLauncherPrefab", point("target", "x", "y", "z", null));
         add("com.hbm.tileentity.network.TileEntityPylonBase", new Spec("", "con%d", null, null, false, null, false, true));
+        add("zmaster587.libVulpes.tile.TilePointer", triple("master"));
     }
 
     private CoordinateLinks() {}
