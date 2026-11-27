@@ -571,8 +571,30 @@ public final class BlockMetaTransform {
             if (name.equals("com.bioxx.tfc.Blocks.Devices.BlockAnvil")) {
                 return op == 'Y' ? meta ^ 8 : meta;
             }
+            if (name.equals("matteroverdrive.blocks.includes.MOBlock")) {
+                return matterOverdrive(block, meta, op);
+            }
         }
         return -1;
+    }
+
+    private static int matterOverdrive(Block block, int meta, char op) {
+        try {
+            Field field = null;
+            for (Class<?> type = block.getClass(); type != null && field == null; type = type.getSuperclass()) {
+                try {
+                    field = type.getDeclaredField("rotationType");
+                } catch (NoSuchFieldException ignored) {}
+            }
+            if (field == null) return meta;
+            field.setAccessible(true);
+            int rotationType = field.getInt(block);
+            if (rotationType == 2) return ordinal(meta, 7, op, true, true);
+            if (rotationType == 1 || rotationType == 9) return (meta & 7) >= 2 && (meta & 7) <= 5 ? ordinal(meta, 7, op, false, false) : meta;
+            return meta;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return meta;
+        }
     }
 
     private static int hbmDummyable(int meta, char op) {

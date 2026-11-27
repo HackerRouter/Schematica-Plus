@@ -200,6 +200,7 @@ public final class CoordinateLinks {
         add("defense.common.tile.TileLauncherPrefab", point("target", "x", "y", "z", null));
         add("com.hbm.tileentity.network.TileEntityPylonBase", new Spec("", "con%d", null, null, false, null, false, true));
         add("zmaster587.libVulpes.tile.TilePointer", triple("master"));
+        add("matteroverdrive.tile.TileEntityBoundingBox", point("", "bp_i", "bp_j", "bp_k", null));
     }
 
     private CoordinateLinks() {}

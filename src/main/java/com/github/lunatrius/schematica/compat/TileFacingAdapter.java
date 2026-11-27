@@ -247,6 +247,8 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.bioxx.tfc.TileEntities.TELoom", new Rule(Kind.HORIZONTAL, "rotation", "Yxz"));
         add("com.bioxx.tfc.TileEntities.TEFenceGate", new Rule(Kind.HORIZONTAL, "dir", "Yxz"));
         add("com.bioxx.tfc.TileEntities.TEStand", new Rule(Kind.YAW, "yaw", ALL));
+        add("matteroverdrive.tile.TileEntityBoundingBox", ordinal("bp_dir"));
+        add("matteroverdrive.tile.pipes.TileEntityPipe", new Rule(Kind.MASK, "Connections", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
