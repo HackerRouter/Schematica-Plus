@@ -144,6 +144,8 @@ public final class BlockMetaTransform {
         }
         MOD_HORIZONTAL.put("powercrystals.minefactoryreloaded.block.transport.BlockConveyor", new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
         MOD_HORIZONTAL.put("powercrystals.minefactoryreloaded.block.BlockRedNetLogic", new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
+        MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockBellows", HORIZONTAL);
+        MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockSluice", HORIZONTAL);
     }
 
     private static final Set<String> HARVESTCRAFT_MACHINES = new HashSet<>(
@@ -564,6 +566,9 @@ public final class BlockMetaTransform {
             }
             if (name.equals("com.hbm.blocks.BlockDummyable")) {
                 return hbmDummyable(meta, op);
+            }
+            if (name.equals("com.bioxx.tfc.Blocks.Devices.BlockAnvil")) {
+                return op == 'Y' ? meta ^ 8 : meta;
             }
         }
         return -1;
