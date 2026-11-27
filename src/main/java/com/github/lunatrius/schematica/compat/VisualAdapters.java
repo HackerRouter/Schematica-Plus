@@ -51,6 +51,7 @@ public final class VisualAdapters {
         register(new BigReactorsVisualAdapter());
         register(new MekanismVisualAdapter());
         register(new HBMVisualAdapter());
+        register(new GregTech6VisualAdapter());
         register(new NamedFieldsAdapter("stevesaddons:rf_node", "stevesaddons.tileentities.TileEntityRFNode", "inputSides", "outputSides"));
     }
 
