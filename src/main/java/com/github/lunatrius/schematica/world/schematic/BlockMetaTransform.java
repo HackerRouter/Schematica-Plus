@@ -577,8 +577,23 @@ public final class BlockMetaTransform {
             if (name.equals("matteroverdrive.blocks.includes.MOBlock")) {
                 return matterOverdrive(block, meta, op);
             }
+            if (name.equals("pneumaticCraft.common.block.BlockPneumaticCraft")) {
+                return pneumaticCraft(block, meta, op);
+            }
         }
         return -1;
+    }
+
+    private static int pneumaticCraft(Block block, int meta, char op) {
+        try {
+            boolean rotatable = (Boolean) block.getClass().getMethod("isRotatable").invoke(block);
+            if (!rotatable) return meta;
+            boolean vertical = (Boolean) block.getClass().getMethod("canRotateToTopOrBottom").invoke(block);
+            if (vertical) return ordinal(meta, 7, op, true, true);
+            return (meta & 7) >= 2 && (meta & 7) <= 5 ? ordinal(meta, 7, op, false, false) : meta;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return meta;
+        }
     }
 
     private static int matterOverdrive(Block block, int meta, char op) {

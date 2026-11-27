@@ -202,6 +202,7 @@ public final class CoordinateLinks {
         add("zmaster587.libVulpes.tile.TilePointer", triple("master"));
         add("matteroverdrive.tile.TileEntityBoundingBox", point("", "bp_i", "bp_j", "bp_k", null));
         add("net.geforcemods.securitycraft.tileentity.TileEntityFrame", new Spec(point("", "cameraLoc", null, null, null), false, false, 's'));
+        add("pneumaticCraft.common.tileentity.TileEntityPressureChamberWall", triple("valve"));
     }
 
     private CoordinateLinks() {}
