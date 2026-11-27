@@ -107,6 +107,13 @@ public final class TileNBTCompat {
         if (Reflect.type(type, "com.rwtema.funkylocomotion.blocks.TileTeleport") != null) {
             tag.setInteger("ID", 0);
         }
+        if (Reflect.type(type, "dan200.qcraft.shared.TileEntityQBlock") != null) {
+            tag.setInteger("f", -1);
+        }
+        if (Reflect.type(type, "dan200.qcraft.shared.TileEntityQuantumComputer") != null) {
+            tag.setInteger("f", -1);
+            tag.removeTag("portalID");
+        }
     }
 
     public static boolean isTransientBlock(Block block) {
