@@ -201,6 +201,7 @@ public final class CoordinateLinks {
         add("com.hbm.tileentity.network.TileEntityPylonBase", new Spec("", "con%d", null, null, false, null, false, true));
         add("zmaster587.libVulpes.tile.TilePointer", triple("master"));
         add("matteroverdrive.tile.TileEntityBoundingBox", point("", "bp_i", "bp_j", "bp_k", null));
+        add("net.geforcemods.securitycraft.tileentity.TileEntityFrame", new Spec(point("", "cameraLoc", null, null, null), false, false, 's'));
     }
 
     private CoordinateLinks() {}
@@ -373,6 +374,10 @@ public final class CoordinateLinks {
                 clearRelocatorPortal(root);
                 continue;
             }
+            if (spec.machine == 's') {
+                securityCameraLoc(root, mapping, dimension, destination);
+                continue;
+            }
             if (root.getBoolean(EXTERNAL_REMOTE) && "position".equals(spec.path)) continue;
             if (spec.turns) {
                 if (root.getBoolean(EXTERNAL_REMOTE)) {
@@ -441,6 +446,21 @@ public final class CoordinateLinks {
         tag.removeTag("parentPosZ");
         tag.removeTag("entityList");
         if (tag.hasKey("timerTicks")) tag.setInteger("timerTicks", 0);
+    }
+
+    private static void securityCameraLoc(NBTTagCompound tag, Mapping mapping, int dimension, int destination) {
+        if (!tag.hasKey("cameraLoc", 8)) return;
+        String[] parts = tag.getString("cameraLoc").trim().split(" ");
+        if (parts.length != 4) return;
+        try {
+            int cx = Integer.parseInt(parts[0]);
+            int cy = Integer.parseInt(parts[1]);
+            int cz = Integer.parseInt(parts[2]);
+            int dim = Integer.parseInt(parts[3]);
+            if (dim != dimension) return;
+            double[] moved = mapping.map(new double[] {cx, cy, cz});
+            tag.setString("cameraLoc", (int) Math.round(moved[0]) + " " + (int) Math.round(moved[1]) + " " + (int) Math.round(moved[2]) + " " + destination);
+        } catch (NumberFormatException ignored) {}
     }
 
     private static int[] quarryArea(NBTTagCompound holder, Mapping mapping, int lowY, int highY) {

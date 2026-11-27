@@ -54,7 +54,22 @@ public final class TileNBTCompat {
         prepareCoFHCopy(tag, player);
         Class<?> type = typeOf(tag.getString("id"));
         if (type == null) return;
+        sanitizeSecurityCraftOwner(type, tag, player);
         sanitizeModCopy(type, tag);
+    }
+
+    static void sanitizeSecurityCraftOwner(Class<?> type, NBTTagCompound tag, UUID player) {
+        if (Reflect.type(type, "net.geforcemods.securitycraft.api.IOwnable") == null) return;
+        String ownerUuid = tag.hasKey("ownerUUID", 8) ? tag.getString("ownerUUID") : "";
+        boolean foreign = !ownerUuid.isEmpty() && (player == null || !ownerUuid.equalsIgnoreCase(player.toString()));
+        if (!foreign) return;
+        if (player != null) {
+            tag.setString("ownerUUID", player.toString());
+            tag.removeTag("owner");
+        } else {
+            tag.removeTag("ownerUUID");
+            tag.removeTag("owner");
+        }
     }
 
     static void sanitizeModCopy(Class<?> type, NBTTagCompound tag) {
