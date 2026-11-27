@@ -242,6 +242,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("sync.common.tileentity.TileEntityTreadmill", new Rule(Kind.HORIZONTAL, "face", "Yxz"));
         add("com.rwtema.funkylocomotion.blocks.TileSlider", ordinal("SlideDirection"));
         add("mrtjp.mcframes.TileMotor", new Rule(Kind.CC_ORIENT, "orient", ALL));
+        add("com.hbm.tileentity.network.TileEntityCraneBase", ordinal("CraneOutputOverride"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }

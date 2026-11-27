@@ -122,6 +122,7 @@ public final class MaterialCache {
         if (block instanceof BlockDoor && (meta & 8) != 0) return BuildItems.NONE;
         if (block instanceof BlockBed && BlockBed.isBlockHeadOfBed(meta)) return BuildItems.NONE;
         if (block instanceof BlockDoublePlant && BlockDoublePlant.func_149887_c(meta)) return BuildItems.NONE;
+        if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, meta)) return BuildItems.NONE;
         if (block == Blocks.farmland) return BuildItems.of(new ItemStack(Blocks.dirt));
         if (block instanceof BlockLiquid) {
             if (meta != 0) return BuildItems.NONE;

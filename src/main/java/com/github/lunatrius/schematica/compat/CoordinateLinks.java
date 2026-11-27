@@ -198,6 +198,7 @@ public final class CoordinateLinks {
         add("mekanism.common.tile.TileEntityBoundingBlock", triple("main"));
         add("mekanism.common.tile.TileEntityDigitalMiner", point("", null, "minY", null, null), point("", null, "maxY", null, null));
         add("defense.common.tile.TileLauncherPrefab", point("target", "x", "y", "z", null));
+        add("com.hbm.tileentity.network.TileEntityPylonBase", new Spec("", "con%d", null, null, false, null, false, true));
     }
 
     private CoordinateLinks() {}
@@ -389,6 +390,7 @@ public final class CoordinateLinks {
             if (spec.arrays) {
                 if (tag != null) {
                     if (spec.y != null) parallelArrays(tag, spec, mapping);
+                    else if (spec.z == null) numberedArrays(tag, spec, mapping);
                     else arrayBox(tag, spec, mapping, dimension, destination);
                 }
                 continue;
@@ -554,6 +556,17 @@ public final class CoordinateLinks {
         tag.setIntArray(spec.x, low);
         tag.setIntArray(spec.z, high);
         if (spec.dimension != null && tag.hasKey(spec.dimension)) tag.setInteger(spec.dimension, destination);
+    }
+
+    private static void numberedArrays(NBTTagCompound tag, Spec spec, Mapping mapping) {
+        for (int i = 0; ; i++) {
+            String key = String.format(spec.x, i);
+            if (!tag.hasKey(key, 11)) break;
+            int[] pos = tag.getIntArray(key);
+            if (pos.length != 3) continue;
+            double[] moved = mapping.map(new double[] {pos[0], pos[1], pos[2]});
+            tag.setIntArray(key, new int[] {(int) Math.round(moved[0]), (int) Math.round(moved[1]), (int) Math.round(moved[2])});
+        }
     }
 
     private static void parallelArrays(NBTTagCompound tag, Spec spec, Mapping mapping) {

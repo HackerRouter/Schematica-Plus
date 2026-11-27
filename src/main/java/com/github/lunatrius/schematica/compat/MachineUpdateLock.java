@@ -24,7 +24,9 @@ public final class MachineUpdateLock {
         }
     }
 
-    public static void run(Runnable action) { withLock(LOCK, action); }
+    public static void run(Runnable action) {
+        withLock(LOCK, () -> HBMVisualAdapter.withSafeDummyRemoval(action));
+    }
 
     static void withLock(Lock lock, Runnable action) {
         if (lock == null) { action.run(); return; }

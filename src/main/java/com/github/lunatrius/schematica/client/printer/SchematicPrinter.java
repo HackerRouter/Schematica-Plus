@@ -515,6 +515,7 @@ public class SchematicPrinter {
         }
         MultiBlockPlacement.Kind multi = MultiBlockPlacement.kind(block);
         if (multi != null && MultiBlockPlacement.secondary(metadata)) return false;
+        if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, metadata)) return false;
 
         ItemStack itemStack = BlockToItemStack.getItemStack(player, block, schematic, x, y, z);
         if (itemStack == null || itemStack.getItem() == null) {

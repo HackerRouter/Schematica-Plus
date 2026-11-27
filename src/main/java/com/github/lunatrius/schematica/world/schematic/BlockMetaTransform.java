@@ -132,7 +132,8 @@ public final class BlockMetaTransform {
         Collections.addAll(MOD_ANY_SIDE, "de.keridos.floodlights.block.BlockFL", "pcl.opensecurity.blocks.BlockOSBase",
             "vswe.stevesfactory.blocks.BlockCableCluster", "vswe.stevesfactory.blocks.BlockCableDirectionAdvanced",
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
-            "com.kentington.thaumichorizons.common.blocks.BlockTransductionAmplifier", "micdoodle8.mods.galacticraft.core.blocks.BlockBrightLamp");
+            "com.kentington.thaumichorizons.common.blocks.BlockTransductionAmplifier", "micdoodle8.mods.galacticraft.core.blocks.BlockBrightLamp",
+            "com.hbm.blocks.network.BlockCraneBase");
         Collections.addAll(MOD_TORCH, "micdoodle8.mods.galacticraft.core.blocks.BlockGlowstoneTorch",
             "micdoodle8.mods.galacticraft.core.blocks.BlockUnlitTorch", "micdoodle8.mods.galacticraft.core.blocks.BlockSpinThruster");
         // Extra Utilities conveyors: (yaw quarter + 2) % 4
@@ -561,8 +562,25 @@ public final class BlockMetaTransform {
             if (name.equals("mcjty.lib.container.GenericBlock")) {
                 return mcjtyGeneric(block, meta, op);
             }
+            if (name.equals("com.hbm.blocks.BlockDummyable")) {
+                return hbmDummyable(meta, op);
+            }
         }
         return -1;
+    }
+
+    private static int hbmDummyable(int meta, char op) {
+        if (meta >= 12 && meta <= 15) {
+            ForgeDirection turned = turn(op, ForgeDirection.getOrientation(meta - 10));
+            return horizontal(turned) ? turned.ordinal() + 10 : meta;
+        }
+        if (meta >= 6 && meta < 12) {
+            return turn(op, ForgeDirection.getOrientation(meta - 6)).ordinal() + 6;
+        }
+        if (meta >= 0 && meta < 6) {
+            return turn(op, ForgeDirection.getOrientation(meta)).ordinal();
+        }
+        return meta;
     }
 
     private static int mcjtyGeneric(Block block, int meta, char op) {
