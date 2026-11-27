@@ -137,7 +137,10 @@ public final class BlockMetaTransform {
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
             "com.kentington.thaumichorizons.common.blocks.BlockTransductionAmplifier", "micdoodle8.mods.galacticraft.core.blocks.BlockBrightLamp",
             "com.hbm.blocks.network.BlockCraneBase", "zmaster587.libVulpes.block.BlockFullyRotatable",
-            "com.github.abrarsyed.secretroomsmod.blocks.BlockOneWay", "com.github.abrarsyed.secretroomsmod.blocks.BlockCamoGate");
+            "com.github.abrarsyed.secretroomsmod.blocks.BlockOneWay", "com.github.abrarsyed.secretroomsmod.blocks.BlockCamoGate",
+            "de.ellpeck.actuallyadditions.mod.blocks.BlockAtomicReconstructor", "de.ellpeck.actuallyadditions.mod.blocks.BlockBreaker",
+            "de.ellpeck.actuallyadditions.mod.blocks.BlockDirectionalBreaker", "de.ellpeck.actuallyadditions.mod.blocks.BlockDropper",
+            "de.ellpeck.actuallyadditions.mod.blocks.BlockFluidCollector", "de.ellpeck.actuallyadditions.mod.blocks.BlockLaserRelay");
         Collections.addAll(MOD_TORCH, "micdoodle8.mods.galacticraft.core.blocks.BlockGlowstoneTorch",
             "micdoodle8.mods.galacticraft.core.blocks.BlockUnlitTorch", "micdoodle8.mods.galacticraft.core.blocks.BlockSpinThruster",
             "net.geforcemods.securitycraft.blocks.BlockSecurityCamera");
@@ -151,6 +154,7 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("powercrystals.minefactoryreloaded.block.BlockRedNetLogic", new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
         MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockBellows", HORIZONTAL);
         MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockSluice", HORIZONTAL);
+        MOD_HORIZONTAL.put("de.ellpeck.actuallyadditions.mod.blocks.BlockFurnaceDouble", new ForgeDirection[] {NORTH, SOUTH, WEST, EAST});
     }
 
     private static final Set<String> HARVESTCRAFT_MACHINES = new HashSet<>(
