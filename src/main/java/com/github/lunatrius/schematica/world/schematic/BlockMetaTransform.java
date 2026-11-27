@@ -136,7 +136,8 @@ public final class BlockMetaTransform {
             "vswe.stevesfactory.blocks.BlockCableCluster", "vswe.stevesfactory.blocks.BlockCableDirectionAdvanced",
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
             "com.kentington.thaumichorizons.common.blocks.BlockTransductionAmplifier", "micdoodle8.mods.galacticraft.core.blocks.BlockBrightLamp",
-            "com.hbm.blocks.network.BlockCraneBase", "zmaster587.libVulpes.block.BlockFullyRotatable");
+            "com.hbm.blocks.network.BlockCraneBase", "zmaster587.libVulpes.block.BlockFullyRotatable",
+            "com.github.abrarsyed.secretroomsmod.blocks.BlockOneWay", "com.github.abrarsyed.secretroomsmod.blocks.BlockCamoGate");
         Collections.addAll(MOD_TORCH, "micdoodle8.mods.galacticraft.core.blocks.BlockGlowstoneTorch",
             "micdoodle8.mods.galacticraft.core.blocks.BlockUnlitTorch", "micdoodle8.mods.galacticraft.core.blocks.BlockSpinThruster",
             "net.geforcemods.securitycraft.blocks.BlockSecurityCamera");
@@ -579,6 +580,15 @@ public final class BlockMetaTransform {
             }
             if (name.equals("pneumaticCraft.common.block.BlockPneumaticCraft")) {
                 return pneumaticCraft(block, meta, op);
+            }
+            if (name.equals("com.github.abrarsyed.secretroomsmod.blocks.BlockCamoStair")) {
+                return stairs(meta, op);
+            }
+            if (name.equals("com.github.abrarsyed.secretroomsmod.blocks.BlockCamoTrapDoor")) {
+                return op == 'y' ? meta ^ 8 : direction(meta, 3, 0, TRAPDOOR, op);
+            }
+            if (name.equals("com.github.abrarsyed.secretroomsmod.blocks.BlockCamoDoor")) {
+                return door(meta, op);
             }
         }
         return -1;

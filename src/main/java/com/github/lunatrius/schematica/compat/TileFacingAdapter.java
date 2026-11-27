@@ -250,6 +250,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("matteroverdrive.tile.TileEntityBoundingBox", ordinal("bp_dir"));
         add("matteroverdrive.tile.pipes.TileEntityPipe", new Rule(Kind.MASK, "Connections", ALL));
         add("pneumaticCraft.common.tileentity.TileEntityPressureTube", sideKeys("sideConnected"));
+        add("com.github.abrarsyed.secretroomsmod.blocks.TileEntityCamo", sideKeys("isCamo"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
