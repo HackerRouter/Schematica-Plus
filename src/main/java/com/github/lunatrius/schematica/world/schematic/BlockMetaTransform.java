@@ -131,7 +131,11 @@ public final class BlockMetaTransform {
             "micdoodle8.mods.galacticraft.planets.asteroids.blocks.BlockTier3TreasureChest", "mods.railcraft.common.blocks.tracks.BlockTrackElevator",
             "zmaster587.libVulpes.block.RotatableBlock",
             "net.geforcemods.securitycraft.blocks.BlockKeypad", "net.geforcemods.securitycraft.blocks.BlockKeycardReader",
-            "net.geforcemods.securitycraft.blocks.BlockInventoryScanner", "net.geforcemods.securitycraft.blocks.BlockRetinalScanner");
+            "net.geforcemods.securitycraft.blocks.BlockInventoryScanner", "net.geforcemods.securitycraft.blocks.BlockRetinalScanner",
+            "nc.block.machine.BlockMachine", "nc.block.machine.BlockCrusher", "nc.block.machine.BlockElectricCrusher",
+            "nc.block.machine.BlockElectricFurnace", "nc.block.machine.BlockFurnace",
+            "nc.block.generator.BlockFissionReactor", "nc.block.generator.BlockFissionReactorSteam",
+            "nc.block.generator.BlockReactionGenerator");
         Collections.addAll(MOD_ANY_SIDE, "de.keridos.floodlights.block.BlockFL", "pcl.opensecurity.blocks.BlockOSBase",
             "vswe.stevesfactory.blocks.BlockCableCluster", "vswe.stevesfactory.blocks.BlockCableDirectionAdvanced",
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
