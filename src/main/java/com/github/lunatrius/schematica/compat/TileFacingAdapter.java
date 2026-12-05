@@ -260,6 +260,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("portalgun.common.tileentity.TileEntityAFP", ordinal("sideOn"));
         add("portalgun.common.tileentity.TileEntityHEP", ordinal("sideOn"));
         add("moze_intel.projecte.gameObjs.tiles.TileEmcDirection", ordinal("Direction"));
+        add("com.xcompwiz.mystcraft.tileentity.ITileEntityRotateable", new Rule(Kind.YAW, "Yaw", "Yxz"));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
     }
 
@@ -485,6 +486,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     turned = ((turned % 360) + 360) % 360;
                     if (tag instanceof NBTTagFloat) data.setFloat(key, (float) turned);
                     else if (tag instanceof NBTTagDouble) data.setDouble(key, turned);
+                    else if (tag instanceof NBTTagShort) data.setShort(key, (short) Math.round(turned));
                     else data.setInteger(key, (int) Math.round(turned));
                     break;
                 }
