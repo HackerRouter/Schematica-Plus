@@ -57,7 +57,11 @@ final class MultipartVisualAdapter implements ISchematicVisualAdapter {
                 Reference.logger.warn("Could not restore multipart {}", tag.getString("Type"), e);
             }
         }
-        Reflect.call(tile, "updateRenderCache");
+        try {
+            Reflect.call(tile, "updateRenderCache");
+        } catch (NoSuchMethodException ignored) {
+            Reflect.call(tile, "markRender");
+        }
     }
 
     @Override public boolean transformsNBT(TileEntity tile) { return true; }
