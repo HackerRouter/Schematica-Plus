@@ -259,6 +259,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("portalgun.common.tileentity.TileEntityPortalMod", ordinal("sideOn"), ordinal("spSideOn"));
         add("portalgun.common.tileentity.TileEntityAFP", ordinal("sideOn"));
         add("portalgun.common.tileentity.TileEntityHEP", ordinal("sideOn"));
+        add("moze_intel.projecte.gameObjs.tiles.TileEmcDirection", ordinal("Direction"));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
     }
 

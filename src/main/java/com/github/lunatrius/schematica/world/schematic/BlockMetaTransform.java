@@ -124,6 +124,7 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("pcl.openprinter.blocks.BlockPrinter", HORIZONTAL);
         MOD_HORIZONTAL.put("com.darkona.adventurebackpack.block.BlockAdventureBackpack", HORIZONTAL);
         Collections.addAll(MOD_WALL, "de.katzenpapst.amunra.block.BlockARChest", "flaxbeard.thaumicexploration.block.BlockBoundChest",
+            "moze_intel.projecte.gameObjs.blocks.BlockDirection",
             "flaxbeard.thaumicexploration.block.BlockThinkTank", "com.glodblock.github.common.block.BlockWalrus",
             "extracells.block.BlockWalrus", "extracells.block.BlockHardMEDrive$", "extracells.block.BlockHardMEDrive",
             "extracells.block.BlockVibrationChamberFluid",
