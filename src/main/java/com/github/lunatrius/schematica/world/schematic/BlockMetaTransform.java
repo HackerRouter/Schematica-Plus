@@ -160,6 +160,17 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockSluice", HORIZONTAL);
         MOD_HORIZONTAL.put("de.ellpeck.actuallyadditions.mod.blocks.BlockFurnaceDouble", new ForgeDirection[] {NORTH, SOUTH, WEST, EAST});
         MOD_HORIZONTAL.put("dan200.qcraft.shared.BlockQuantumComputer", new ForgeDirection[] {NORTH, EAST, SOUTH, WEST});
+        for (String block : new String[] {
+            "BlockBasin", "BlockBath", "BlockBedsideCabinet", "BlockBin", "BlockBlender",
+            "BlockCabinet", "BlockCabinetKitchen", "BlockChair", "BlockChoppingBoard", "BlockComputer",
+            "BlockCouch", "BlockCounter", "BlockCounterSink", "BlockDishwasher", "BlockDoorBell",
+            "BlockFreezer", "BlockFridge", "BlockMailBox", "BlockMicrowave", "BlockOven",
+            "BlockOvenOverhead", "BlockPrinter", "BlockShower", "BlockShowerHead", "BlockStereo",
+            "BlockTV", "BlockTVAnimation", "BlockTap", "BlockToaster", "BlockToilet",
+            "BlockWallCabinet", "BlockWashingMachine", "BlockWindowDecoration", "BlockWindowDecorationClosed"
+        }) {
+            MOD_HORIZONTAL.put("com.mrcrayfish.furniture.blocks." + block, HORIZONTAL);
+        }
     }
 
     private static final Set<String> HARVESTCRAFT_MACHINES = new HashSet<>(

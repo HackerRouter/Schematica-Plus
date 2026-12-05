@@ -118,6 +118,11 @@ public final class TileNBTCompat {
             tag.removeTag("UUIDMost");
             tag.removeTag("UUIDLeast");
         }
+        if (Reflect.type(type, "com.mrcrayfish.furniture.tileentity.TileEntityMailBox") != null) {
+            tag.removeTag("OwnerUUID");
+            tag.removeTag("OwnerName");
+            if (tag.hasKey("Locked")) tag.setBoolean("Locked", false);
+        }
     }
 
     public static boolean isTransientBlock(Block block) {
