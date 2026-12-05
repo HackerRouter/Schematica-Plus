@@ -101,6 +101,7 @@ public final class CoordinateLinks {
             point("", "tepLinkX", "tepLinkY", "tepLinkZ", null), point("", "spPairX", "spPairY", "spPairZ", null));
         add("portalgun.common.tileentity.TileEntityAFP", point("", "pairX", "pairY", "pairZ", null));
         add("portalgun.common.tileentity.TileEntityHEP", point("", "hepOriginX", "hepOriginY", "hepOriginZ", null));
+        add("icbm.classic.content.machines.launcher.TileLauncherPrefab", point("target", "x", "y", "z", null));
         // Galacticraft beam reflectors and receivers, multiblock parts (also Galaxy Space solar panels), Stargate rings and DHDs, Ra's mothership boosters
         add("micdoodle8.mods.galacticraft.planets.asteroids.tile.TileEntityBeamOutput", triple("Target"));
         add("micdoodle8.mods.galacticraft.core.tile.TileEntityMulti", point("mainBlockPosition", "x", "y", "z", null));

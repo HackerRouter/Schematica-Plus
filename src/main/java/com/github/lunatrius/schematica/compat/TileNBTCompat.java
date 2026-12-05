@@ -123,6 +123,11 @@ public final class TileNBTCompat {
             tag.removeTag("OwnerName");
             if (tag.hasKey("Locked")) tag.setBoolean("Locked", false);
         }
+        if (Reflect.type(type, "com.builtbroken.mc.prefab.tile.Tile") != null) {
+            tag.removeTag("tileOwnerMostSigBit");
+            tag.removeTag("tileOwnerLeastSigBit");
+            tag.removeTag("tileOwnerUsername");
+        }
     }
 
     public static boolean isTransientBlock(Block block) {
