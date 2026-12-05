@@ -57,6 +57,7 @@ public final class VisualAdapters {
         register(new SecretRoomsVisualAdapter());
         register(new MrTJPVisualAdapter());
         register(new EnderTechVisualAdapter());
+        register(new SonarVisualAdapter());
         register(new NamedFieldsAdapter("stevesaddons:rf_node", "stevesaddons.tileentities.TileEntityRFNode", "inputSides", "outputSides"));
     }
 

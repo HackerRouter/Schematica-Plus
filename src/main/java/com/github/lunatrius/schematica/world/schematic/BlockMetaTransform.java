@@ -148,7 +148,7 @@ public final class BlockMetaTransform {
             "de.ellpeck.actuallyadditions.mod.blocks.BlockAtomicReconstructor", "de.ellpeck.actuallyadditions.mod.blocks.BlockBreaker",
             "de.ellpeck.actuallyadditions.mod.blocks.BlockDirectionalBreaker", "de.ellpeck.actuallyadditions.mod.blocks.BlockDropper",
             "de.ellpeck.actuallyadditions.mod.blocks.BlockFluidCollector", "de.ellpeck.actuallyadditions.mod.blocks.BlockLaserRelay",
-            "com.xcompwiz.mystcraft.block.BlockBookReceptacle");
+            "com.xcompwiz.mystcraft.block.BlockBookReceptacle", "sonar.logistics.common.blocks.BlockDirectionalConnector");
         Collections.addAll(MOD_TORCH, "micdoodle8.mods.galacticraft.core.blocks.BlockGlowstoneTorch",
             "micdoodle8.mods.galacticraft.core.blocks.BlockUnlitTorch", "micdoodle8.mods.galacticraft.core.blocks.BlockSpinThruster",
             "net.geforcemods.securitycraft.blocks.BlockSecurityCamera");
@@ -620,6 +620,9 @@ public final class BlockMetaTransform {
             if (name.equals("com.cout970.magneticraft.block.BlockConveyorLow")) {
                 return magneticraftConveyor(meta, op);
             }
+            if (name.equals("sonar.core.common.block.SonarBlock")) {
+                return sonarBlock(block, meta, op);
+            }
             for (Class<?> iface : type.getInterfaces()) {
                 if (iface.getName().equals("com.cout970.magneticraft.util.multiblock.MB_ControlBlock")) {
                     return direction(meta, 3, 0, new ForgeDirection[] {NORTH, SOUTH, WEST, EAST}, op);
@@ -637,6 +640,16 @@ public final class BlockMetaTransform {
             return flipped * 4 + (meta & 3);
         }
         return direction(meta, 3, 0, new ForgeDirection[] {NORTH, EAST, SOUTH, WEST}, op);
+    }
+
+    private static int sonarBlock(Block block, int meta, char op) {
+        try {
+            boolean oriented = block.getClass().getField("orientation").getBoolean(block);
+            if (!oriented) return meta;
+            return (meta & 7) >= 2 && (meta & 7) <= 5 ? ordinal(meta, 7, op, false, false) : meta;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return meta;
+        }
     }
 
     private static int pneumaticCraft(Block block, int meta, char op) {
