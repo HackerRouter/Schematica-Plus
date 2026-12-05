@@ -12,6 +12,7 @@ import com.github.lunatrius.schematica.api.ISchematic;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagDouble;
+import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagShort;
 import net.minecraft.tileentity.TileEntity;
@@ -219,6 +220,8 @@ public final class CoordinateLinks {
         add("com.cout970.magneticraft.tileentity.pole.TileElectricPoleTier1",
             new Spec("connect", "Start_x", "Start_y", "Start_z", false, null, true),
             new Spec("connect", "End_x", "End_y", "End_z", false, null, true));
+        add("com.mia.props.common.TileProps", new Spec("slaves", null, null, null, false, null, true, true));
+        add("com.mia.props.common.TileFake", new Spec("", "master", null, "master", true, null, false, true));
     }
 
     private CoordinateLinks() {}
@@ -407,7 +410,8 @@ public final class CoordinateLinks {
                 continue;
             }
             if (spec.list) {
-                positions(root, spec, mapping, dimension, destination);
+                if (spec.arrays) intArrayList(root, spec, mapping);
+                else positions(root, spec, mapping, dimension, destination);
                 continue;
             }
             NBTTagCompound tag = spec.path.isEmpty() ? root : root.hasKey(spec.path, 10) ? root.getCompoundTag(spec.path) : null;
@@ -526,6 +530,31 @@ public final class CoordinateLinks {
         put(tag, spec.x, moved[0] - origin[0]);
         put(tag, spec.y, moved[1] - origin[1]);
         put(tag, spec.z, moved[2] - origin[2]);
+    }
+
+    private static void intArrayList(NBTTagCompound root, Spec spec, Mapping mapping) {
+        NBTTagCompound holder = root;
+        String path = spec.path;
+        int split = path.lastIndexOf('/');
+        if (split >= 0) {
+            if (!root.hasKey(path.substring(0, split), 10)) return;
+            holder = root.getCompoundTag(path.substring(0, split));
+            path = path.substring(split + 1);
+        }
+        if (!holder.hasKey(path, 9)) return;
+        NBTTagList list = holder.getTagList(path, 11);
+        NBTTagList updated = new NBTTagList();
+        for (int i = 0; i < list.tagCount(); i++) {
+            int[] pos = list.func_150306_c(i);
+            if (pos.length != 3) {
+                updated.appendTag(new NBTTagIntArray(pos.clone()));
+                continue;
+            }
+            double[] moved = mapping.map(new double[] {pos[0], pos[1], pos[2]});
+            updated.appendTag(new NBTTagIntArray(new int[] {
+                (int) Math.round(moved[0]), (int) Math.round(moved[1]), (int) Math.round(moved[2])}));
+        }
+        holder.setTag(path, updated);
     }
 
     private static void positions(NBTTagCompound root, Spec spec, Mapping mapping, int dimension, int destination) {

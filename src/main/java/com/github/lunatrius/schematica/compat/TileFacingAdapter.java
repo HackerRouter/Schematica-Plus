@@ -273,6 +273,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("unwrittenfun.minecraft.immersiveintegration.tiles.TileIndustrialCokeOven", new Rule(Kind.INT3_OFFSET, "offset", ALL));
         add("unwrittenfun.minecraft.immersiveintegration.tiles.TileItemRobin", sideArray("sideCount"), ordinal("currentSide"));
         add("unwrittenfun.minecraft.immersiveintegration.tiles.TileWallConnector", new Rule(Kind.LIST_ORDINAL, "SideStacks:Side", ALL));
+        add("com.mia.props.common.TileProps", new Rule(Kind.ROTATION16, "BlockRotation", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
