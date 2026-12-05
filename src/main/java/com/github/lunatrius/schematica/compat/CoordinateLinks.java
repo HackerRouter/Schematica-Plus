@@ -97,6 +97,10 @@ public final class CoordinateLinks {
             point("", "SecondRelayX", null, "SecondRelayZ", null));
         add("thaumic.tinkerer.common.block.tile.kami.TileWarpGate",
             new Spec("Items", "tag/x", "tag/y", "tag/z", false, "tag/dim", true));
+        add("portalgun.common.tileentity.TileEntityPortalMod", point("", "tepPairX", "tepPairY", "tepPairZ", null),
+            point("", "tepLinkX", "tepLinkY", "tepLinkZ", null), point("", "spPairX", "spPairY", "spPairZ", null));
+        add("portalgun.common.tileentity.TileEntityAFP", point("", "pairX", "pairY", "pairZ", null));
+        add("portalgun.common.tileentity.TileEntityHEP", point("", "hepOriginX", "hepOriginY", "hepOriginZ", null));
         // Galacticraft beam reflectors and receivers, multiblock parts (also Galaxy Space solar panels), Stargate rings and DHDs, Ra's mothership boosters
         add("micdoodle8.mods.galacticraft.planets.asteroids.tile.TileEntityBeamOutput", triple("Target"));
         add("micdoodle8.mods.galacticraft.core.tile.TileEntityMulti", point("mainBlockPosition", "x", "y", "z", null));

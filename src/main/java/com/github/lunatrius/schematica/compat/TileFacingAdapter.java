@@ -256,6 +256,9 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.github.abrarsyed.secretroomsmod.blocks.TileEntityCamo", sideKeys("isCamo"));
         add("thaumic.tinkerer.common.block.tile.TileCamo", new Rule(Kind.CAMO_META, "camo:camoMeta", ALL));
         add("com.mrcrayfish.furniture.tileentity.TileEntityPlate", new Rule(Kind.HORIZONTAL, "Rotation", "Yxz"));
+        add("portalgun.common.tileentity.TileEntityPortalMod", ordinal("sideOn"), ordinal("spSideOn"));
+        add("portalgun.common.tileentity.TileEntityAFP", ordinal("sideOn"));
+        add("portalgun.common.tileentity.TileEntityHEP", ordinal("sideOn"));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
     }
 
