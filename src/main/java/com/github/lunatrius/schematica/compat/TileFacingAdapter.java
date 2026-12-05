@@ -261,6 +261,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("portalgun.common.tileentity.TileEntityHEP", ordinal("sideOn"));
         add("moze_intel.projecte.gameObjs.tiles.TileEmcDirection", ordinal("Direction"));
         add("com.xcompwiz.mystcraft.tileentity.ITileEntityRotateable", new Rule(Kind.YAW, "Yaw", "Yxz"));
+        add("io.endertech.tile.TileET", ordinal("orientation"));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
     }
 
