@@ -138,7 +138,7 @@ public final class BlockMetaTransform {
             "nc.block.machine.BlockMachine", "nc.block.machine.BlockCrusher", "nc.block.machine.BlockElectricCrusher",
             "nc.block.machine.BlockElectricFurnace", "nc.block.machine.BlockFurnace",
             "nc.block.generator.BlockFissionReactor", "nc.block.generator.BlockFissionReactorSteam",
-            "nc.block.generator.BlockReactionGenerator");
+            "nc.block.generator.BlockReactionGenerator", "com.cout970.magneticraft.block.BlockInserter");
         Collections.addAll(MOD_ANY_SIDE, "de.keridos.floodlights.block.BlockFL", "pcl.opensecurity.blocks.BlockOSBase",
             "vswe.stevesfactory.blocks.BlockCableCluster", "vswe.stevesfactory.blocks.BlockCableDirectionAdvanced",
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
@@ -617,8 +617,26 @@ public final class BlockMetaTransform {
             if (name.equals("com.github.abrarsyed.secretroomsmod.blocks.BlockCamoDoor")) {
                 return door(meta, op);
             }
+            if (name.equals("com.cout970.magneticraft.block.BlockConveyorLow")) {
+                return magneticraftConveyor(meta, op);
+            }
+            for (Class<?> iface : type.getInterfaces()) {
+                if (iface.getName().equals("com.cout970.magneticraft.util.multiblock.MB_ControlBlock")) {
+                    return direction(meta, 3, 0, new ForgeDirection[] {NORTH, SOUTH, WEST, EAST}, op);
+                }
+            }
         }
         return -1;
+    }
+
+    private static int magneticraftConveyor(int meta, char op) {
+        if (meta < 0 || meta >= 12) return meta;
+        if (op == 'y') {
+            int group = meta / 4;
+            int flipped = group == 0 ? 2 : group == 2 ? 0 : 1;
+            return flipped * 4 + (meta & 3);
+        }
+        return direction(meta, 3, 0, new ForgeDirection[] {NORTH, EAST, SOUTH, WEST}, op);
     }
 
     private static int pneumaticCraft(Block block, int meta, char op) {

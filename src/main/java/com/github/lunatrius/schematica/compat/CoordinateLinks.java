@@ -212,6 +212,13 @@ public final class CoordinateLinks {
         add("pneumaticCraft.common.tileentity.TileEntityPressureChamberWall", triple("valve"));
         add("de.ellpeck.actuallyadditions.mod.tile.TileEntityPhantomface",
             point("", "XCoordOfTileStored", "YCoordOfTileStored", "ZCoordOfTileStored", "WorldOfTileStored"));
+        add("com.cout970.magneticraft.tileentity.multiblock.TileMB_Base",
+            new Spec("", "core", null, "core", true, null, false, true));
+        add("com.cout970.magneticraft.tileentity.shelf.TileShelfFiller",
+            offset("", "offsetX", "offsetY", "offsetZ"));
+        add("com.cout970.magneticraft.tileentity.pole.TileElectricPoleTier1",
+            new Spec("connect", "Start_x", "Start_y", "Start_z", false, null, true),
+            new Spec("connect", "End_x", "End_y", "End_z", false, null, true));
     }
 
     private CoordinateLinks() {}
