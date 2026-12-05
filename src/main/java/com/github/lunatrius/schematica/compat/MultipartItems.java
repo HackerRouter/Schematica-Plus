@@ -44,7 +44,7 @@ public final class MultipartItems {
 
         private boolean matches(Part other, boolean ignoreOrientation) {
             return other != null && type.equals(other.type) && sameItem(stack, other.stack)
-                && (ignoreOrientation || sameOrientation(state, other.state));
+                && (ignoreOrientation || sameOrientation(type, state, other.state));
         }
     }
 
@@ -94,10 +94,17 @@ public final class MultipartItems {
         return a != null && b != null && a.isItemEqual(b) && ItemStack.areItemStackTagsEqual(a, b);
     }
 
-    /** Connections and powered state are recomputed by the real world, not requested by placement. */
     static boolean sameOrientation(NBTTagCompound a, NBTTagCompound b) {
+        return sameOrientation("", a, b);
+    }
+
+    static boolean sameOrientation(String type, NBTTagCompound a, NBTTagCompound b) {
         for (String key : new String[] {"orient", "side", "shape"}) {
             if (a.hasKey(key) != b.hasKey(key) || !Objects.equals(a.getTag(key), b.getTag(key))) return false;
+        }
+        if (type != null && type.startsWith("wrcbe-")) {
+            if (a.hasKey("state", 1) != b.hasKey("state", 1)) return false;
+            if (a.hasKey("state", 1) && (a.getByte("state") & 0x1F) != (b.getByte("state") & 0x1F)) return false;
         }
         return true;
     }

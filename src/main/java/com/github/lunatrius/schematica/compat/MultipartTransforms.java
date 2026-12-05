@@ -35,6 +35,8 @@ final class MultipartTransforms {
         } else if (id.startsWith("pr_") && part.hasKey("side", 1)) {
             int side = part.getByte("side");
             if (side >= 0 && side < 6) part.setByte("side", (byte) turn(operation, side));
+        } else if (id.startsWith("wrcbe-") && part.hasKey("state", 1)) {
+            part.setByte("state", (byte) orientation(part.getByte("state") & 255, operation));
         } else if (id.startsWith("mekanism:")) {
             if ("mekanism:glow_panel".equals(id)) {
                 if (part.hasKey("side", 99)) {
