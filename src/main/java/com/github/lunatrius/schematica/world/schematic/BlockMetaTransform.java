@@ -162,6 +162,9 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("powercrystals.minefactoryreloaded.block.BlockRedNetLogic", new ForgeDirection[] {EAST, SOUTH, WEST, NORTH});
         MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockBellows", HORIZONTAL);
         MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockSluice", HORIZONTAL);
+        MOD_HORIZONTAL.put("ua.pp.shurgent.tfctech.blocks.devices.BlockInductionSmelter", HORIZONTAL);
+        MOD_HORIZONTAL.put("ua.pp.shurgent.tfctech.blocks.devices.BlockLatexExtractor", HORIZONTAL);
+        MOD_HORIZONTAL.put("ua.pp.shurgent.tfctech.blocks.devices.BlockWireDrawBench", HORIZONTAL);
         MOD_HORIZONTAL.put("de.ellpeck.actuallyadditions.mod.blocks.BlockFurnaceDouble", new ForgeDirection[] {NORTH, SOUTH, WEST, EAST});
         MOD_HORIZONTAL.put("dan200.qcraft.shared.BlockQuantumComputer", new ForgeDirection[] {NORTH, EAST, SOUTH, WEST});
         MOD_HORIZONTAL.put("modernmarkings.blocks.MarkingFloor", new ForgeDirection[] {NORTH, EAST, WEST, SOUTH});

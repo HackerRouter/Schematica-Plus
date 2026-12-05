@@ -267,6 +267,9 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
             new ForgeDirection[] {ForgeDirection.UP, ForgeDirection.DOWN, ForgeDirection.NORTH, ForgeDirection.WEST, ForgeDirection.SOUTH, ForgeDirection.EAST}));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
         add("com.cout970.magneticraft.tileentity.multiblock.TileMB_Base", ordinal("Dire"));
+        add("ua.pp.shurgent.tfctech.tileentities.TEInductionSmelter", new Rule(Kind.HORIZONTAL, "rotation", "Yxz"));
+        add("ua.pp.shurgent.tfctech.tileentities.TELatexExtractor", new Rule(Kind.HORIZONTAL, "rotation", "Yxz"));
+        add("ua.pp.shurgent.tfctech.tileentities.TEModuleBase", sideArray("sideConfig"));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
