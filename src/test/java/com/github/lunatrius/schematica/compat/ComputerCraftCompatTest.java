@@ -2,7 +2,12 @@ package com.github.lunatrius.schematica.compat;
 
 import org.junit.Test;
 
+import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
+import dan200.computercraft.shared.computer.blocks.BlockCommandComputer;
+import dan200.computercraft.shared.computer.blocks.BlockComputer;
 import dan200.computercraft.shared.computer.blocks.TileComputerBase;
+import dan200.computercraft.shared.peripheral.common.BlockCable;
+import dan200.computercraft.shared.peripheral.common.BlockPeripheral;
 import dan200.computercraft.shared.peripheral.diskdrive.TileDiskDrive;
 import dan200.computercraft.shared.peripheral.modem.TileCable;
 import dan200.computercraft.shared.peripheral.monitor.TileMonitor;
@@ -97,5 +102,31 @@ public class ComputerCraftCompatTest {
         bridgeTag.setLong("guid", 123456789L);
         TileNBTCompat.sanitizeModCopy(TileEntityGlassesBridge.class, bridgeTag);
         assertFalse(bridgeTag.hasKey("guid"));
+    }
+
+    @Test public void blockMetadataTransformsComputersCablesAndPeripherals() {
+        BlockComputer computer = new BlockComputer();
+        assertEquals(5, BlockMetaTransform.transform(computer, 2, 'Y'));
+        assertEquals(13, BlockMetaTransform.transform(computer, 10, 'Y'));
+        assertEquals(11, BlockMetaTransform.transform(computer, 10, 'z'));
+
+        BlockCommandComputer command = new BlockCommandComputer();
+        assertEquals(4, BlockMetaTransform.transform(command, 3, 'Y'));
+
+        BlockCable cable = new BlockCable();
+        assertEquals(5, BlockMetaTransform.transform(cable, 2, 'Y'));
+        assertEquals(11, BlockMetaTransform.transform(cable, 8, 'Y'));
+        assertEquals(1, BlockMetaTransform.transform(cable, 0, 'y'));
+        assertEquals(13, BlockMetaTransform.transform(cable, 13, 'Y'));
+
+        BlockPeripheral peripheral = new BlockPeripheral();
+        assertEquals(5, BlockMetaTransform.transform(peripheral, 2, 'Y'));
+        assertEquals(9, BlockMetaTransform.transform(peripheral, 6, 'Y'));
+        assertEquals(1, BlockMetaTransform.transform(peripheral, 0, 'y'));
+        assertEquals(6, BlockMetaTransform.transform(peripheral, 1, 'X'));
+        assertEquals(0, BlockMetaTransform.transform(peripheral, 6, 'X'));
+        assertEquals(10, BlockMetaTransform.transform(peripheral, 10, 'Y'));
+        assertEquals(11, BlockMetaTransform.transform(peripheral, 11, 'Y'));
+        assertEquals(12, BlockMetaTransform.transform(peripheral, 12, 'Y'));
     }
 }

@@ -138,7 +138,10 @@ public final class BlockMetaTransform {
             "nc.block.machine.BlockMachine", "nc.block.machine.BlockCrusher", "nc.block.machine.BlockElectricCrusher",
             "nc.block.machine.BlockElectricFurnace", "nc.block.machine.BlockFurnace",
             "nc.block.generator.BlockFissionReactor", "nc.block.generator.BlockFissionReactorSteam",
-            "nc.block.generator.BlockReactionGenerator", "com.cout970.magneticraft.block.BlockInserter");
+            "nc.block.generator.BlockReactionGenerator", "com.cout970.magneticraft.block.BlockInserter",
+            "dan200.computercraft.shared.computer.blocks.BlockComputer",
+            "dan200.computercraft.shared.computer.blocks.BlockCommandComputer",
+            "unwrittenfun.minecraft.immersiveintegration.blocks.BlockMETransformer");
         Collections.addAll(MOD_ANY_SIDE, "de.keridos.floodlights.block.BlockFL", "pcl.opensecurity.blocks.BlockOSBase",
             "vswe.stevesfactory.blocks.BlockCableCluster", "vswe.stevesfactory.blocks.BlockCableDirectionAdvanced",
             "vswe.stevesfactory.blocks.BlockCableSign", "vswe.stevesfactory.blocks.BlockCableBreaker",
@@ -148,7 +151,8 @@ public final class BlockMetaTransform {
             "de.ellpeck.actuallyadditions.mod.blocks.BlockAtomicReconstructor", "de.ellpeck.actuallyadditions.mod.blocks.BlockBreaker",
             "de.ellpeck.actuallyadditions.mod.blocks.BlockDirectionalBreaker", "de.ellpeck.actuallyadditions.mod.blocks.BlockDropper",
             "de.ellpeck.actuallyadditions.mod.blocks.BlockFluidCollector", "de.ellpeck.actuallyadditions.mod.blocks.BlockLaserRelay",
-            "com.xcompwiz.mystcraft.block.BlockBookReceptacle", "sonar.logistics.common.blocks.BlockDirectionalConnector");
+            "com.xcompwiz.mystcraft.block.BlockBookReceptacle", "sonar.logistics.common.blocks.BlockDirectionalConnector",
+            "unwrittenfun.minecraft.immersiveintegration.blocks.BlockWireConnector");
         Collections.addAll(MOD_TORCH, "micdoodle8.mods.galacticraft.core.blocks.BlockGlowstoneTorch",
             "micdoodle8.mods.galacticraft.core.blocks.BlockUnlitTorch", "micdoodle8.mods.galacticraft.core.blocks.BlockSpinThruster",
             "net.geforcemods.securitycraft.blocks.BlockSecurityCamera");
@@ -582,8 +586,18 @@ public final class BlockMetaTransform {
             if (name.equals("thaumcraft.common.blocks.BlockMirror") || name.equals("com.rwtema.extrautils.tileentity.transfernodes.BlockTransferNode")
                 || name.equals("tuhljin.automagy.blocks.BlockTallyBase")
                 || name.equals("com.rwtema.extrautils.block.BlockSpike")
-                || name.equals("com.rwtema.funkylocomotion.blocks.BlockPusher")) {
+                || name.equals("com.rwtema.funkylocomotion.blocks.BlockPusher")
+                || name.equals("dan200.computercraft.shared.peripheral.common.BlockCable")) {
                 return meta < 12 ? meta / 6 * 6 + turn(op, ForgeDirection.getOrientation(meta % 6)).ordinal() : meta;
+            }
+            if (name.equals("dan200.computercraft.shared.peripheral.common.BlockPeripheral")) {
+                if (meta >= 2 && meta <= 5) return ordinal(meta, 7, op, false, false);
+                if (meta == 0 || meta == 1 || meta >= 6 && meta <= 9) {
+                    int dir = meta < 2 ? meta : meta - 4;
+                    int turned = turn(op, ForgeDirection.getOrientation(dir)).ordinal();
+                    return turned < 2 ? turned : turned + 4;
+                }
+                return meta;
             }
             if (name.equals("thaumcraft.common.blocks.BlockArcaneDoor")) return door(meta, op);
             // BuildCraft pipes: the extraction or output side of wooden, iron and similar pipes
