@@ -125,6 +125,8 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("com.darkona.adventurebackpack.block.BlockAdventureBackpack", HORIZONTAL);
         Collections.addAll(MOD_WALL, "de.katzenpapst.amunra.block.BlockARChest", "flaxbeard.thaumicexploration.block.BlockBoundChest",
             "moze_intel.projecte.gameObjs.blocks.BlockDirection",
+            "connor135246.campfirebackport.common.blocks.BlockCampfire",
+            "modernmarkings.blocks.MarkingWall",
             "flaxbeard.thaumicexploration.block.BlockThinkTank", "com.glodblock.github.common.block.BlockWalrus",
             "extracells.block.BlockWalrus", "extracells.block.BlockHardMEDrive$", "extracells.block.BlockHardMEDrive",
             "extracells.block.BlockVibrationChamberFluid",
@@ -161,6 +163,7 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("com.bioxx.tfc.Blocks.Devices.BlockSluice", HORIZONTAL);
         MOD_HORIZONTAL.put("de.ellpeck.actuallyadditions.mod.blocks.BlockFurnaceDouble", new ForgeDirection[] {NORTH, SOUTH, WEST, EAST});
         MOD_HORIZONTAL.put("dan200.qcraft.shared.BlockQuantumComputer", new ForgeDirection[] {NORTH, EAST, SOUTH, WEST});
+        MOD_HORIZONTAL.put("modernmarkings.blocks.MarkingFloor", new ForgeDirection[] {NORTH, EAST, WEST, SOUTH});
         for (String block : new String[] {
             "BlockBasin", "BlockBath", "BlockBedsideCabinet", "BlockBin", "BlockBlender",
             "BlockCabinet", "BlockCabinetKitchen", "BlockChair", "BlockChoppingBoard", "BlockComputer",
