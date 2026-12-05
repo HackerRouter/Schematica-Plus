@@ -50,6 +50,10 @@ final class AE2VisualAdapter implements ISchematicVisualAdapter {
         FIELDS.put("extracells.part.PartFluidStorageMonitor", new String[] {"fluid", "amount", "locked"});
         FIELDS.put("extracells.part.PartDrive", new String[] {"cellStatuses"});
         FIELDS.put("extracells.part.PartFluidInterface", new String[] {"tank", "fluidFilter"});
+        FIELDS.put("thaumicenergistics.common.parts.ThEPartBase", new String[] {"isActive", "isPowered"});
+        FIELDS.put("thaumicenergistics.common.parts.ThERotateablePart", new String[] {"renderRotation"});
+        FIELDS.put("thaumicenergistics.common.parts.PartEssentiaLevelEmitter", new String[] {"isEmitting"});
+        FIELDS.put("thaumicenergistics.common.tiles.TileArcaneAssembler", new String[] {"isCrafting"});
     }
 
     private static void fields(String name, String... fields) { FIELDS.put("appeng." + name, fields); }
@@ -143,13 +147,18 @@ final class AE2VisualAdapter implements ISchematicVisualAdapter {
         for (Map.Entry<String, NBTBase> entry : moved.entrySet()) data.setTag(entry.getKey(), entry.getValue());
     }
 
-    /** AbstractPartReporting.spin on a floor or ceiling is a horizontal direction in the yaw encoding (0 S, 1 W, 2 N, 3 E). */
     private static void spin(NBTTagCompound extra, ForgeDirection side, ForgeDirection turned, char operation) {
-        if (!extra.hasKey("spin", 1) || side.offsetY == 0) return;
-        int spin = extra.getByte("spin") & 3;
-        if (turned.offsetY == 0) { extra.setByte("spin", (byte) 0); return; }
-        ForgeDirection direction = SchematicTransform.direction(operation, SPIN[spin]);
-        for (int i = 0; i < 4; i++) if (SPIN[i] == direction) extra.setByte("spin", (byte) i);
+        if (side.offsetY == 0) return;
+        for (String key : new String[] {"spin", "partRotation"}) {
+            if (!extra.hasKey(key, 1)) continue;
+            int spin = extra.getByte(key) & 3;
+            if (turned.offsetY == 0) {
+                extra.setByte(key, (byte) 0);
+                continue;
+            }
+            ForgeDirection direction = SchematicTransform.direction(operation, SPIN[spin]);
+            for (int i = 0; i < 4; i++) if (SPIN[i] == direction) extra.setByte(key, (byte) i);
+        }
     }
 
     /** The preview: orientation fields directly; a cable bus reads the transformed NBT, then its cable turns its client connections. */
@@ -163,9 +172,9 @@ final class AE2VisualAdapter implements ISchematicVisualAdapter {
             for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
                 if (visual.hasKey(side.name(), 10)) {
                     NBTTagCompound part = visual.getCompoundTag(side.name());
-                    // The transformed persistent NBT owns spin; the other fields retain the captured client state.
                     part.removeTag("appeng.parts.reporting.AbstractPartReporting#spin");
                     part.removeTag("com.glodblock.github.common.parts.base.FCPart#spin");
+                    part.removeTag("thaumicenergistics.common.parts.ThERotateablePart#renderRotation");
                     moved.put(SchematicTransform.direction(operation, side).name(), part);
                     visual.removeTag(side.name());
                 }

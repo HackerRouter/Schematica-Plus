@@ -15,9 +15,9 @@ public final class AE2Items {
 
     public static boolean supports(TileEntity tile) { return Reflect.is(tile, "appeng.api.parts.IPartHost"); }
 
-    /** AE2's client facade stream omits the registry names present on crafted items. */
     public static NBTTagCompound materialTag(ItemStack stack) {
-        if (Reflect.is(stack.getItem(), "extracells.item.ItemPartECBase")) return null;
+        if (Reflect.is(stack.getItem(), "extracells.item.ItemPartECBase")
+            || Reflect.is(stack.getItem(), "thaumicenergistics.common.items.ItemAEPart")) return null;
         NBTTagCompound tag = stack.hasTagCompound() ? (NBTTagCompound) stack.getTagCompound().copy() : null;
         if (tag == null || !Reflect.is(stack.getItem(), "appeng.items.parts.ItemFacade")) return tag;
         try {
@@ -68,7 +68,12 @@ public final class AE2Items {
                 ItemStack stack = (ItemStack) Reflect.call(part, "getItemStack", new Class<?>[] {context}, pick);
                 int spin = 0;
                 try { spin = ((Number) Reflect.call(part, "getSpin")).intValue(); }
-                catch (NoSuchMethodException ignored) {}
+                catch (NoSuchMethodException ignored) {
+                    if (Reflect.is(part, "thaumicenergistics.common.parts.ThERotateablePart")) {
+                        try { spin = ((Number) Reflect.get(part, "renderRotation")).intValue() & 3; }
+                        catch (ReflectiveOperationException ignoredField) {}
+                    }
+                }
                 result.add(new Entry(stack, side, spin, false));
             }
             if (side == ForgeDirection.UNKNOWN || facades == null) continue;

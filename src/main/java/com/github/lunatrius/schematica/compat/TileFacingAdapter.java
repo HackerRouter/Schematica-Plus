@@ -195,6 +195,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
             new ForgeDirection[] {ForgeDirection.NORTH, ForgeDirection.EAST, ForgeDirection.SOUTH, ForgeDirection.WEST}));
         // Thaumic Energistics providers (6 none), Mechworks signal bus placed sides, Steve's Factory Manager breaker placing side
         add("thaumicenergistics.common.tiles.abstraction.TileProviderBase", ordinal("TEAttachSide"));
+        add("thaumicenergistics.common.tiles.TileGearBox", new Rule(Kind.MASK, "crankables", ALL));
         add("tmechworks.blocks.logic.SignalBusLogic", new Rule(Kind.MASK, "placedSides", ALL));
         add("vswe.stevesfactory.blocks.TileEntityBreaker", ordinal("Direction"));
         // FloodLights
