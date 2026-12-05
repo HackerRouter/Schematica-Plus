@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import net.minecraft.block.Block;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
@@ -28,7 +29,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH, CC_ORIENT }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH, CC_ORIENT, CAMO_META }
 
     static final class Rule {
         final Kind kind;
@@ -251,6 +252,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("matteroverdrive.tile.pipes.TileEntityPipe", new Rule(Kind.MASK, "Connections", ALL));
         add("pneumaticCraft.common.tileentity.TileEntityPressureTube", sideKeys("sideConnected"));
         add("com.github.abrarsyed.secretroomsmod.blocks.TileEntityCamo", sideKeys("isCamo"));
+        add("thaumic.tinkerer.common.block.tile.TileCamo", new Rule(Kind.CAMO_META, "camo:camoMeta", ALL));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
     }
 
@@ -638,6 +640,24 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     int orient = MultipartTransforms.orientation(((NBTBase.NBTPrimitive) tag).func_150287_d() & 255, operation);
                     data.setTag(key, tag instanceof NBTTagByte ? new NBTTagByte((byte) orient)
                         : tag instanceof NBTTagShort ? new NBTTagShort((short) orient) : new NBTTagInt(orient));
+                    break;
+                }
+                case CAMO_META: {
+                    int colon = key.indexOf(':');
+                    if (colon <= 0 || colon >= key.length() - 1) break;
+                    String blockKey = key.substring(0, colon);
+                    String metaKey = key.substring(colon + 1);
+                    if (!data.hasKey(blockKey, 8) || !data.hasKey(metaKey, 99)) break;
+                    Block block = Block.getBlockFromName(data.getString(blockKey));
+                    if (block == null) break;
+                    int meta = data.getInteger(metaKey);
+                    int turned = BlockMetaTransform.transform(block, meta, operation);
+                    data.setInteger(metaKey, turned);
+                    Block turnedBlock = BlockMetaTransform.block(block, operation);
+                    if (turnedBlock != null && turnedBlock != block) {
+                        String turnedName = Block.blockRegistry.getNameForObject(turnedBlock);
+                        if (turnedName != null) data.setString(blockKey, turnedName);
+                    }
                     break;
                 }
             }

@@ -114,6 +114,10 @@ public final class TileNBTCompat {
             tag.setInteger("f", -1);
             tag.removeTag("portalID");
         }
+        if (Reflect.type(type, "thaumic.tinkerer.common.block.tile.TileGolemConnector") != null) {
+            tag.removeTag("UUIDMost");
+            tag.removeTag("UUIDLeast");
+        }
     }
 
     public static boolean isTransientBlock(Block block) {
