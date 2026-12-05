@@ -29,7 +29,7 @@ import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
  * back. Blocks handled here are not also turned through their Block.rotateBlock.
  */
 final class TileFacingAdapter implements ISchematicVisualAdapter {
-    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH, CC_ORIENT, CAMO_META }
+    enum Kind { ORDINAL, NAME, SIDE_KEYS, SIDE_ARRAY, MASK, HORIZONTAL, ROTATION16, OFFSET, ORDINAL_ARRAY, NAMED_SIDES, YAW, SIDE_TURN, HORIZONTAL1, ARC_LAMP, PANEL, NAME_KEYS, EXTENDED_INDEX, REDNET_LOGIC, INT3_OFFSET, MIRROR_TOGGLE, SHIELD_RELCOORDS, AGRICRAFT_MULTIBLOCK, AGRICRAFT_GRATE, MEKANISM_BASIC, CC_MONITOR, ROTATION8, CNPC_COUCH, CC_ORIENT, CAMO_META, LIST_ORDINAL }
 
     static final class Rule {
         final Kind kind;
@@ -270,6 +270,9 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("ua.pp.shurgent.tfctech.tileentities.TEInductionSmelter", new Rule(Kind.HORIZONTAL, "rotation", "Yxz"));
         add("ua.pp.shurgent.tfctech.tileentities.TELatexExtractor", new Rule(Kind.HORIZONTAL, "rotation", "Yxz"));
         add("ua.pp.shurgent.tfctech.tileentities.TEModuleBase", sideArray("sideConfig"));
+        add("unwrittenfun.minecraft.immersiveintegration.tiles.TileIndustrialCokeOven", new Rule(Kind.INT3_OFFSET, "offset", ALL));
+        add("unwrittenfun.minecraft.immersiveintegration.tiles.TileItemRobin", sideArray("sideCount"), ordinal("currentSide"));
+        add("unwrittenfun.minecraft.immersiveintegration.tiles.TileWallConnector", new Rule(Kind.LIST_ORDINAL, "SideStacks:Side", ALL));
     }
 
     private static Rule ordinal(String key) { return new Rule(Kind.ORDINAL, key, ALL); }
@@ -687,6 +690,25 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     if (turnedBlock != null && turnedBlock != block) {
                         String turnedName = Block.blockRegistry.getNameForObject(turnedBlock);
                         if (turnedName != null) data.setString(blockKey, turnedName);
+                    }
+                    break;
+                }
+                case LIST_ORDINAL: {
+                    int colon = key.indexOf(':');
+                    if (colon <= 0 || colon >= key.length() - 1) break;
+                    String listKey = key.substring(0, colon);
+                    String sideKey = key.substring(colon + 1);
+                    if (!data.hasKey(listKey, 9)) break;
+                    NBTTagList list = data.getTagList(listKey, 10);
+                    for (int i = 0; i < list.tagCount(); i++) {
+                        NBTTagCompound entry = list.getCompoundTagAt(i);
+                        NBTBase tag = entry.getTag(sideKey);
+                        if (!(tag instanceof NBTBase.NBTPrimitive)) continue;
+                        int value = ((NBTBase.NBTPrimitive) tag).func_150287_d();
+                        if (value < 0 || value > 5) continue;
+                        int turned = SchematicTransform.direction(operation, ForgeDirection.getOrientation(value)).ordinal();
+                        entry.setTag(sideKey, tag instanceof NBTTagByte ? new NBTTagByte((byte) turned)
+                            : tag instanceof NBTTagShort ? new NBTTagShort((short) turned) : new NBTTagInt(turned));
                     }
                     break;
                 }
