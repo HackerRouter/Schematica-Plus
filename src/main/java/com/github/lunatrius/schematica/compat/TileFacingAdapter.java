@@ -262,6 +262,9 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("moze_intel.projecte.gameObjs.tiles.TileEmcDirection", ordinal("Direction"));
         add("com.xcompwiz.mystcraft.tileentity.ITileEntityRotateable", new Rule(Kind.YAW, "Yaw", "Yxz"));
         add("io.endertech.tile.TileET", ordinal("orientation"));
+        add("vswe.stevesfactory.blocks.TileEntityCamouflage", sideArray("Sides"));
+        add("vswe.stevescarts.TileEntities.TileEntityDistributor", new Rule(Kind.SIDE_KEYS, "Side", ALL,
+            new ForgeDirection[] {ForgeDirection.UP, ForgeDirection.DOWN, ForgeDirection.NORTH, ForgeDirection.WEST, ForgeDirection.SOUTH, ForgeDirection.EAST}));
         add("dan200.qcraft.shared.TileEntityQBlock", sideKeys("s"), sideKeys("c"), ordinal("d"), ordinal("c"));
     }
 
@@ -357,11 +360,16 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     break;
                 case SIDE_KEYS: {
                     Map<String, NBTBase> moved = new LinkedHashMap<>();
-                    for (ForgeDirection side : ForgeDirection.VALID_DIRECTIONS) {
-                        String sideKey = key + side.ordinal();
+                    ForgeDirection[] order = rule.sides.length == 6 ? rule.sides : ForgeDirection.VALID_DIRECTIONS;
+                    for (int i = 0; i < order.length; i++) {
+                        String sideKey = key + i;
                         if (!data.hasKey(sideKey)) continue;
-                        moved.put(key + SchematicTransform.direction(operation, side).ordinal(), data.getTag(sideKey));
-                        data.removeTag(sideKey);
+                        ForgeDirection turned = SchematicTransform.direction(operation, order[i]);
+                        int index = Arrays.asList(order).indexOf(turned);
+                        if (index >= 0) {
+                            moved.put(key + index, data.getTag(sideKey));
+                            data.removeTag(sideKey);
+                        }
                     }
                     for (Map.Entry<String, NBTBase> entry : moved.entrySet()) data.setTag(entry.getKey(), entry.getValue());
                     break;
@@ -375,6 +383,14 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                         byte[] values = data.getByteArray(key).clone();
                         SchematicTransform.sides(operation, values);
                         data.setByteArray(key, values);
+                    } else if (data.hasKey(key, 9) && data.getTagList(key, 10).tagCount() == 6) {
+                        NBTTagList list = data.getTagList(key, 10);
+                        NBTTagCompound[] entries = new NBTTagCompound[6];
+                        for (int i = 0; i < 6; i++) entries[i] = (NBTTagCompound) list.getCompoundTagAt(i).copy();
+                        SchematicTransform.sides(operation, entries);
+                        NBTTagList rotated = new NBTTagList();
+                        for (NBTTagCompound entry : entries) rotated.appendTag(entry);
+                        data.setTag(key, rotated);
                     }
                     break;
                 case HORIZONTAL: {

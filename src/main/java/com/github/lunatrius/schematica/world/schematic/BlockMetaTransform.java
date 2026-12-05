@@ -166,6 +166,7 @@ public final class BlockMetaTransform {
         MOD_HORIZONTAL.put("dan200.qcraft.shared.BlockQuantumComputer", new ForgeDirection[] {NORTH, EAST, SOUTH, WEST});
         MOD_HORIZONTAL.put("modernmarkings.blocks.MarkingFloor", new ForgeDirection[] {NORTH, EAST, WEST, SOUTH});
         MOD_HORIZONTAL.put("com.xcompwiz.mystcraft.block.BlockWritingDesk", HORIZONTAL);
+        MOD_HORIZONTAL.put("vswe.production.block.BlockTable", HORIZONTAL);
         for (String block : new String[] {
             "BlockBasin", "BlockBath", "BlockBedsideCabinet", "BlockBin", "BlockBlender",
             "BlockCabinet", "BlockCabinetKitchen", "BlockChair", "BlockChoppingBoard", "BlockComputer",
