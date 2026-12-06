@@ -232,7 +232,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("mekanism.common.tile.TileEntityBasicBlock", new Rule(Kind.MEKANISM_BASIC, "facing", ALL));
         add("dan200.computercraft.shared.peripheral.common.TilePeripheralBase", ordinal("dir"));
         add("dan200.computercraft.shared.turtle.blocks.TileTurtle", ordinal("dir"));
-        add("dan200.computercraft.shared.peripheral.monitor.TileMonitor", new Rule(Kind.CC_MONITOR, "xIndex", "xyz"));
+        add("dan200.computercraft.shared.peripheral.monitor.TileMonitor", new Rule(Kind.CC_MONITOR, "xIndex", "Yxyz"));
         add("noppes.npcs.blocks.tiles.TileBigSign", new Rule(Kind.HORIZONTAL, "SignRotation", "Yxz"));
         add("noppes.npcs.blocks.tiles.TileBorder", new Rule(Kind.HORIZONTAL, "BorderRotation", "Yxz"));
         add("noppes.npcs.blocks.tiles.TileCouchWood", new Rule(Kind.CNPC_COUCH, "CouchLeft", "xz"));
@@ -268,7 +268,8 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("ua.pp.shurgent.tfctech.tileentities.TELatexExtractor", new Rule(Kind.HORIZONTAL, "rotation", "Yxz"));
         add("ua.pp.shurgent.tfctech.tileentities.TEModuleBase", sideArray("sideConfig"));
         add("unwrittenfun.minecraft.immersiveintegration.tiles.TileIndustrialCokeOven", new Rule(Kind.INT3_OFFSET, "offset", ALL));
-        add("unwrittenfun.minecraft.immersiveintegration.tiles.TileItemRobin", sideArray("sideCount"), ordinal("currentSide"));
+        add("unwrittenfun.minecraft.immersiveintegration.tiles.TileItemRobin", sideArray("sideCount"), ordinal("currentSide"),
+            new Rule(Kind.LIST_ORDINAL, "items:side", ALL));
         add("unwrittenfun.minecraft.immersiveintegration.tiles.TileWallConnector", new Rule(Kind.LIST_ORDINAL, "SideStacks:Side", ALL));
         add("com.mia.props.common.TileProps", new Rule(Kind.ROTATION16, "BlockRotation", ALL));
     }
@@ -295,6 +296,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         if (Reflect.is(tile, "noppes.npcs.blocks.tiles.TileColorable")) {
             boolean eightWay = Reflect.is(tile, "noppes.npcs.blocks.tiles.TileBarrel")
                 || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileCampfire")
+                || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileCandle")
                 || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileLamp");
             Rule rule = new Rule(eightWay ? Kind.ROTATION8 : Kind.HORIZONTAL, "BannerRotation", "Yxz");
             if (seen.add(rule.kind.name() + ':' + rule.key)) result.add(rule);
@@ -387,13 +389,17 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     break;
                 }
                 case SIDE_ARRAY:
-                    if (data.hasKey(key, 11) && data.getIntArray(key).length == 6) {
+                    if (data.hasKey(key, 11) && (data.getIntArray(key).length == 6 || data.getIntArray(key).length == 7)) {
                         int[] values = data.getIntArray(key).clone();
-                        SchematicTransform.sides(operation, values);
+                        int[] sides = Arrays.copyOf(values, 6);
+                        SchematicTransform.sides(operation, sides);
+                        System.arraycopy(sides, 0, values, 0, 6);
                         data.setIntArray(key, values);
-                    } else if (data.hasKey(key, 7) && data.getByteArray(key).length == 6) {
+                    } else if (data.hasKey(key, 7) && (data.getByteArray(key).length == 6 || data.getByteArray(key).length == 7)) {
                         byte[] values = data.getByteArray(key).clone();
-                        SchematicTransform.sides(operation, values);
+                        byte[] sides = Arrays.copyOf(values, 6);
+                        SchematicTransform.sides(operation, sides);
+                        System.arraycopy(sides, 0, values, 0, 6);
                         data.setByteArray(key, values);
                     } else if (data.hasKey(key, 9) && data.getTagList(key, 10).tagCount() == 6) {
                         NBTTagList list = data.getTagList(key, 10);
@@ -640,6 +646,19 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     break;
                 }
                 case CC_MONITOR: {
+                    if (data.hasKey("dir", 99)) {
+                        int dir = data.getInteger("dir");
+                        int band = dir / 6;
+                        int side = dir % 6;
+                        if ((band == 1 || band == 2) && side >= 2 && side <= 5) {
+                            if (operation == 'y') {
+                                data.setInteger("dir", (3 - band) * 6 + side);
+                            } else if (operation == 'Y' || operation == 'x' || operation == 'z') {
+                                int turned = SchematicTransform.direction(operation, ForgeDirection.getOrientation(side)).ordinal();
+                                data.setInteger("dir", band * 6 + turned);
+                            }
+                        }
+                    }
                     if (operation == 'x' || operation == 'z') {
                         int w = data.getInteger("width");
                         if (w > 1 && data.hasKey("xIndex", 99)) data.setInteger("xIndex", w - 1 - data.getInteger("xIndex"));

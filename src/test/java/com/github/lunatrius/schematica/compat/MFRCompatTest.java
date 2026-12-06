@@ -37,12 +37,12 @@ public class MFRCompatTest {
 
         NBTTagCompound tag = new NBTTagCompound();
         tag.setIntArray("sideSubnets", new int[] {0, 1, 2, 3, 4, 5});
-        tag.setByteArray("cableMode", new byte[] {10, 11, 12, 13, 14, 15});
-        tag.setByteArray("SideMode", new byte[] {20, 21, 22, 23, 24, 25});
+        tag.setByteArray("cableMode", new byte[] {10, 11, 12, 13, 14, 15, 99});
+        tag.setByteArray("SideMode", new byte[] {20, 21, 22, 23, 24, 25, 77});
         adapter.transformNBT(energy, tag, 'Y');
         assertArrayEquals(new int[] {0, 1, 4, 5, 3, 2}, tag.getIntArray("sideSubnets"));
-        assertArrayEquals(new byte[] {10, 11, 14, 15, 13, 12}, tag.getByteArray("cableMode"));
-        assertArrayEquals(new byte[] {20, 21, 24, 25, 23, 22}, tag.getByteArray("SideMode"));
+        assertArrayEquals(new byte[] {10, 11, 14, 15, 13, 12, 99}, tag.getByteArray("cableMode"));
+        assertArrayEquals(new byte[] {20, 21, 24, 25, 23, 22, 77}, tag.getByteArray("SideMode"));
 
         TileEntityRedNetCable cable = new TileEntityRedNetCable();
         assertTrue(adapter.supports(cable));
@@ -50,9 +50,9 @@ public class MFRCompatTest {
         TileEntityPlasticPipe pipe = new TileEntityPlasticPipe();
         assertTrue(adapter.supports(pipe));
         NBTTagCompound pipeTag = new NBTTagCompound();
-        pipeTag.setByteArray("SideMode", new byte[] {0, 1, 2, 3, 4, 5});
+        pipeTag.setByteArray("SideMode", new byte[] {0, 1, 2, 3, 4, 5, 42});
         adapter.transformNBT(pipe, pipeTag, 'z');
-        assertArrayEquals(new byte[] {0, 1, 3, 2, 4, 5}, pipeTag.getByteArray("SideMode"));
+        assertArrayEquals(new byte[] {0, 1, 3, 2, 4, 5, 42}, pipeTag.getByteArray("SideMode"));
     }
 
     @Test public void rotatesAndMirrorsRedNetLogicCircuitBuffers() {

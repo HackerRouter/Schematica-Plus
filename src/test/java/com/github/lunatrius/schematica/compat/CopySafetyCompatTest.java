@@ -1,8 +1,12 @@
 package com.github.lunatrius.schematica.compat;
 
+import java.util.UUID;
+
 import org.dave.CompactMachines.tileentity.TileEntityInterface;
 import org.dave.CompactMachines.tileentity.TileEntityMachine;
 import org.junit.Test;
+
+import com.draco18s.artifacts.entity.TileEntityDisplayPedestal;
 
 import com.github.lunatrius.schematica.world.schematic.BlockMetaTransform;
 import com.rwtema.funkylocomotion.blocks.BlockMoving;
@@ -103,5 +107,33 @@ public class CopySafetyCompatTest {
         assertEquals(5, turned >> 2);
 
         assertTrue(TileNBTCompat.isTransientBlock(new BlockMovingRow()));
+    }
+
+    @Test public void artifactsPedestalSanitizesForeignOwnerOnCopy() {
+        UUID original = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        UUID paster = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+        NBTTagCompound foreign = new NBTTagCompound();
+        foreign.setString("OwnerName", "Alice");
+        foreign.setLong("OwnerUUIDMost", original.getMostSignificantBits());
+        foreign.setLong("OwnerUUIDLeast", original.getLeastSignificantBits());
+        TileNBTCompat.sanitizeArtifactsPedestalOwner(TileEntityDisplayPedestal.class, foreign, paster);
+        assertFalse(foreign.hasKey("OwnerName"));
+        assertEquals(paster.getMostSignificantBits(), foreign.getLong("OwnerUUIDMost"));
+        assertEquals(paster.getLeastSignificantBits(), foreign.getLong("OwnerUUIDLeast"));
+
+        NBTTagCompound legacy = new NBTTagCompound();
+        legacy.setString("OwnerName", "Alice");
+        TileNBTCompat.sanitizeArtifactsPedestalOwner(TileEntityDisplayPedestal.class, legacy, null);
+        assertFalse(legacy.hasKey("OwnerName"));
+        assertFalse(legacy.hasKey("OwnerUUIDMost"));
+        assertFalse(legacy.hasKey("OwnerUUIDLeast"));
+
+        NBTTagCompound owned = new NBTTagCompound();
+        owned.setString("OwnerName", "Bob");
+        owned.setLong("OwnerUUIDMost", paster.getMostSignificantBits());
+        owned.setLong("OwnerUUIDLeast", paster.getLeastSignificantBits());
+        TileNBTCompat.sanitizeArtifactsPedestalOwner(TileEntityDisplayPedestal.class, owned, paster);
+        assertEquals("Bob", owned.getString("OwnerName"));
     }
 }

@@ -7,6 +7,7 @@ import net.minecraft.nbt.NBTTagList;
 import noppes.npcs.blocks.tiles.TileBarrel;
 import noppes.npcs.blocks.tiles.TileBigSign;
 import noppes.npcs.blocks.tiles.TileBorder;
+import noppes.npcs.blocks.tiles.TileCandle;
 import noppes.npcs.blocks.tiles.TileColorable;
 import noppes.npcs.blocks.tiles.TileCouchWool;
 import noppes.npcs.blocks.tiles.TileLamp;
@@ -47,6 +48,12 @@ public class CustomNPCsCompatTest {
         mirrored.setInteger("BannerRotation", 1);
         adapter.transformNBT(lamp, mirrored, 'x');
         assertEquals(7, mirrored.getInteger("BannerRotation"));
+
+        TileCandle candle = new TileCandle();
+        NBTTagCompound candleTag = new NBTTagCompound();
+        candleTag.setInteger("BannerRotation", 1);
+        adapter.transformNBT(candle, candleTag, 'Y');
+        assertEquals(3, candleTag.getInteger("BannerRotation"));
     }
 
     @Test public void couchSignAndBorderTransformCorrectly() {

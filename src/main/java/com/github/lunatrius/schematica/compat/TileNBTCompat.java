@@ -55,6 +55,7 @@ public final class TileNBTCompat {
         Class<?> type = typeOf(tag.getString("id"));
         if (type == null) return;
         sanitizeSecurityCraftOwner(type, tag, player);
+        sanitizeArtifactsPedestalOwner(type, tag, player);
         sanitizeModCopy(type, tag);
     }
 
@@ -71,6 +72,25 @@ public final class TileNBTCompat {
         } else {
             tag.removeTag("ownerUUID");
             tag.removeTag("owner");
+        }
+    }
+
+    static void sanitizeArtifactsPedestalOwner(Class<?> type, NBTTagCompound tag, UUID player) {
+        if (Reflect.type(type, "com.draco18s.artifacts.entity.TileEntityDisplayPedestal") == null) return;
+        long most = tag.hasKey("OwnerUUIDMost", 4) ? tag.getLong("OwnerUUIDMost") : 0L;
+        long least = tag.hasKey("OwnerUUIDLeast", 4) ? tag.getLong("OwnerUUIDLeast") : 0L;
+        String ownerName = tag.hasKey("OwnerName", 8) ? tag.getString("OwnerName") : "";
+        boolean hasUuid = most != 0L || least != 0L;
+        boolean foreignUuid = hasUuid && (player == null || player.getMostSignificantBits() != most || player.getLeastSignificantBits() != least);
+        boolean legacyNameOnly = !hasUuid && !ownerName.isEmpty();
+        if (!foreignUuid && !legacyNameOnly) return;
+        tag.removeTag("OwnerName");
+        if (player != null) {
+            tag.setLong("OwnerUUIDMost", player.getMostSignificantBits());
+            tag.setLong("OwnerUUIDLeast", player.getLeastSignificantBits());
+        } else {
+            tag.removeTag("OwnerUUIDMost");
+            tag.removeTag("OwnerUUIDLeast");
         }
     }
 

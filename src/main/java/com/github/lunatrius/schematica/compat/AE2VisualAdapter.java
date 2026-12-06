@@ -113,6 +113,7 @@ final class AE2VisualAdapter implements ISchematicVisualAdapter {
     }
 
     private static final ForgeDirection[] SPIN = {ForgeDirection.SOUTH, ForgeDirection.WEST, ForgeDirection.NORTH, ForgeDirection.EAST};
+    private static final ForgeDirection[] THE_SPIN = {ForgeDirection.SOUTH, ForgeDirection.WEST, ForgeDirection.EAST, ForgeDirection.NORTH};
 
     @Override public boolean transformsNBT(TileEntity tile) { return Reflect.is(tile, "appeng.tile.AEBaseTile"); }
 
@@ -156,8 +157,9 @@ final class AE2VisualAdapter implements ISchematicVisualAdapter {
                 extra.setByte(key, (byte) 0);
                 continue;
             }
-            ForgeDirection direction = SchematicTransform.direction(operation, SPIN[spin]);
-            for (int i = 0; i < 4; i++) if (SPIN[i] == direction) extra.setByte(key, (byte) i);
+            ForgeDirection[] table = "partRotation".equals(key) ? THE_SPIN : SPIN;
+            ForgeDirection direction = SchematicTransform.direction(operation, table[spin]);
+            for (int i = 0; i < 4; i++) if (table[i] == direction) extra.setByte(key, (byte) i);
         }
     }
 

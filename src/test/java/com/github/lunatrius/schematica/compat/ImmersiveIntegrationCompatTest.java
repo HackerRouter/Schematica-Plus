@@ -48,9 +48,15 @@ public class ImmersiveIntegrationCompatTest {
         NBTTagCompound tag = new NBTTagCompound();
         tag.setIntArray("sideCount", new int[] {0, 1, 2, 3, 4, 5});
         tag.setInteger("currentSide", 2);
+        NBTTagCompound buffered = new NBTTagCompound();
+        buffered.setInteger("side", 2);
+        NBTTagList items = new NBTTagList();
+        items.appendTag(buffered);
+        tag.setTag("items", items);
         adapter.transformNBT(robin, tag, 'Y');
         assertArrayEquals(new int[] {0, 1, 4, 5, 3, 2}, tag.getIntArray("sideCount"));
         assertEquals(5, tag.getInteger("currentSide"));
+        assertEquals(5, tag.getTagList("items", 10).getCompoundTagAt(0).getInteger("side"));
     }
 
     @Test public void rotatesAndMirrorsWallConnectorSideStacks() {

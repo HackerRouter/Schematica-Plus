@@ -47,6 +47,16 @@ public class ThaumicEnergisticsCompatTest {
         AE2VisualAdapter.transformTag(bus, 'Y');
         NBTTagCompound rotatedExtra = bus.getCompoundTag("extra:" + ForgeDirection.UP.ordinal());
         assertEquals(1, rotatedExtra.getByte("partRotation"));
+        AE2VisualAdapter.transformTag(bus, 'Y');
+        assertEquals(3, bus.getCompoundTag("extra:" + ForgeDirection.UP.ordinal()).getByte("partRotation"));
+        AE2VisualAdapter.transformTag(bus, 'Y');
+        assertEquals(2, bus.getCompoundTag("extra:" + ForgeDirection.UP.ordinal()).getByte("partRotation"));
+        AE2VisualAdapter.transformTag(bus, 'Y');
+        assertEquals(0, bus.getCompoundTag("extra:" + ForgeDirection.UP.ordinal()).getByte("partRotation"));
+        AE2VisualAdapter.transformTag(bus, 'z');
+        assertEquals(3, bus.getCompoundTag("extra:" + ForgeDirection.UP.ordinal()).getByte("partRotation"));
+        AE2VisualAdapter.transformTag(bus, 'z');
+        assertEquals(0, bus.getCompoundTag("extra:" + ForgeDirection.UP.ordinal()).getByte("partRotation"));
 
         ItemStack partStack = new ItemStack(new ItemAEPart());
         NBTTagCompound itemTag = new NBTTagCompound();

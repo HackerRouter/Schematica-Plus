@@ -55,6 +55,26 @@ public class ComputerCraftCompatTest {
         mirroredY.setInteger("yIndex", 0);
         adapter.transformNBT(monitor, mirroredY, 'y');
         assertEquals(1, mirroredY.getInteger("yIndex"));
+
+        NBTTagCompound floor = new NBTTagCompound();
+        floor.setInteger("dir", 14);
+        floor.setInteger("width", 3);
+        floor.setInteger("height", 2);
+        floor.setInteger("xIndex", 0);
+        floor.setInteger("yIndex", 0);
+        adapter.transformNBT(monitor, floor, 'Y');
+        assertEquals(17, floor.getInteger("dir"));
+        assertEquals(0, floor.getInteger("xIndex"));
+        assertEquals(0, floor.getInteger("yIndex"));
+        adapter.transformNBT(monitor, floor, 'x');
+        assertEquals(16, floor.getInteger("dir"));
+        assertEquals(2, floor.getInteger("xIndex"));
+        adapter.transformNBT(monitor, floor, 'y');
+        assertEquals(10, floor.getInteger("dir"));
+        assertEquals(1, floor.getInteger("yIndex"));
+        adapter.transformNBT(monitor, floor, 'y');
+        assertEquals(16, floor.getInteger("dir"));
+        assertEquals(0, floor.getInteger("yIndex"));
     }
 
     @Test public void turtleAndDiskDriveRotateDirection() {
