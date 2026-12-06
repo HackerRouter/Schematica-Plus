@@ -76,6 +76,7 @@ public class CommandSchematicaPlus extends CommandBase {
             case "reload":
                 ConfigurationHandler.configuration.load();
                 ConfigurationHandler.loadConfiguration();
+                updates.resetIfChannelChanged();
                 sender.addChatMessage(new ChatComponentTranslation(PREFIX + "reloaded"));
                 return;
             case "save":
@@ -215,18 +216,19 @@ public class CommandSchematicaPlus extends CommandBase {
         }
     }
 
-    private static void set(ICommandSender sender, Property property, String value) {
+    private void set(ICommandSender sender, Property property, String value) {
         String next = value == null || value.isEmpty() ? property.getDefault() : value.trim();
         if (!valid(property, next)) throw new CommandException(PREFIX + "error.invalid_value");
         property.set(next);
         ConfigurationHandler.loadConfiguration();
         ConfigurationHandler.configuration.save();
+        updates.resetIfChannelChanged();
         IChatComponent text = new ChatComponentTranslation(PREFIX + "set_value", property.getName(), property.getString());
         text.getChatStyle().setChatClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/" + NAME + " info " + property.getName()));
         sender.addChatMessage(text);
     }
 
-    private static void resetAll(ICommandSender sender) {
+    private void resetAll(ICommandSender sender) {
         int count = 0;
         for (Property property : settings().values()) {
             if (property.getString().equals(property.getDefault())) continue;
@@ -235,6 +237,7 @@ public class CommandSchematicaPlus extends CommandBase {
         }
         ConfigurationHandler.loadConfiguration();
         ConfigurationHandler.configuration.save();
+        updates.resetIfChannelChanged();
         sender.addChatMessage(new ChatComponentTranslation(PREFIX + "reset_all", count));
     }
 
@@ -295,6 +298,7 @@ public class CommandSchematicaPlus extends CommandBase {
 
     private void updateDownload(ICommandSender sender) {
         requireServerSelfUpdatePermission(sender);
+        updates.resetIfChannelChanged();
         UpdateManager.State current = updates.state();
         if (current == UpdateManager.State.READY_TO_APPLY || current == UpdateManager.State.DOWNLOADING
             || current == UpdateManager.State.CHECKING) {

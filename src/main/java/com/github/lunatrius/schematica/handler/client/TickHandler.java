@@ -1,5 +1,7 @@
 package com.github.lunatrius.schematica.handler.client;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.util.MathHelper;
@@ -42,15 +44,15 @@ public class TickHandler {
     private final Minecraft minecraft = Minecraft.getMinecraft();
 
     private int ticks;
-    private boolean isPendingReset;
-    private boolean pendingClientHello;
+    private final AtomicBoolean isPendingReset = new AtomicBoolean(false);
+    private volatile boolean pendingClientHello;
 
     private TickHandler() {}
 
     @SubscribeEvent
     public void onClientConnect(FMLNetworkEvent.ClientConnectedToServerEvent event) {
         Reference.logger.info("Scheduling client settings reset.");
-        this.isPendingReset = true;
+        this.isPendingReset.set(true);
         ServerModVersion.INSTANCE.onClientConnect(event.isLocal);
         LagMonitor.install(event.manager);
     }
@@ -64,7 +66,7 @@ public class TickHandler {
         ServerModVersion.INSTANCE.onClientDisconnect();
         this.pendingClientHello = false;
         Reference.logger.info("Scheduling client settings reset.");
-        this.isPendingReset = true;
+        this.isPendingReset.set(true);
     }
 
     @SubscribeEvent
@@ -74,9 +76,8 @@ public class TickHandler {
             HotkeyHooks.tick();
             ToolManager.tick();
             this.minecraft.mcProfiler.startSection("schematica");
-            if (this.isPendingReset) {
+            if (this.isPendingReset.getAndSet(false)) {
                 SchematicaPlus.proxy.resetSettings();
-                this.isPendingReset = false;
                 this.pendingClientHello = false;
             }
             if (ServerModVersion.INSTANCE.applyPending()) {

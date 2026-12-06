@@ -263,7 +263,7 @@ public abstract class UiScreen extends GuiScreen {
     protected final UiButton addUpdateButton() {
         UiButton button = root.add(new UiButton(() -> "", mouseButton -> {
             if (mouseButton != 0) return;
-            if (UpdateManager.INSTANCE.state() == UpdateManager.State.IDLE) {
+            if (UpdateManager.INSTANCE.state() == UpdateManager.State.IDLE || UpdateManager.INSTANCE.hasChannelChanged()) {
                 UpdateManager.INSTANCE.checkForUpdates(true);
             }
             showUpdatePrompt();

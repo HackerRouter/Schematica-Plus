@@ -199,6 +199,50 @@ public class CommandSchematicaPlusTest {
         assertEquals("schematica.command.update.stopping", key(admin.messages.get(0)));
     }
 
+    @Test public void reportsSingleFailureOutsidePackagedJarAndInvalidatesOnChannelChange() throws Exception {
+        File data = temporary.getRoot();
+        File updatesDir = temporary.newFolder("updates_cmd_fail");
+        String json = "[{\"tag_name\":\"1.0.0-beta.6\",\"name\":\"1.0.0-beta.6\",\"body\":\"Beta\",\"html_url\":\"https://example.invalid/r\","
+            + "\"draft\":false,\"prerelease\":true,\"assets\":[{\"name\":\"schematica_plus-1.0.0-beta.6.jar\",\"size\":12,\"browser_download_url\":\"https://example.invalid/b6.jar\"}]}]";
+        SchematicaPlus.proxy = new CommonProxy() {
+            @Override public boolean dedicatedServer() { return true; }
+            @Override public File getDataDirectory() { return data; }
+            @Override public boolean isPlayerQuotaExceeded(EntityPlayer player) { return false; }
+            @Override public File getPlayerSchematicDirectory(EntityPlayer player, boolean privateDirectory) { return data; }
+        };
+
+        UpdateManager manager = UpdateManagerTestHelper.create(
+            new UpdateManager.Transport() {
+                @Override public String fetchReleasesJson() { return json; }
+                @Override public void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
+                    UpdateHttpClient.ProgressListener listener) {}
+            },
+            null,
+            updatesDir,
+            () -> ConfigurationHandler.serverUpdateChannel,
+            new AtomicReference<>(""),
+            new AtomicBoolean(false));
+        CommandSchematicaPlus updateCommand = new CommandSchematicaPlus(manager);
+        Sender admin = new Sender(4);
+
+        updateCommand.processCommand(admin, new String[] {"set", "serverUpdateChannel", "prerelease"});
+        admin.messages.clear();
+        updateCommand.processCommand(admin, new String[] {"update", "check"});
+        waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE && admin.messages.size() >= 2);
+
+        admin.messages.clear();
+        updateCommand.processCommand(admin, new String[] {"update", "download"});
+        assertEquals(1, admin.messages.size());
+        assertEquals("schematica.command.update.failed", key(admin.messages.get(0)));
+
+        updateCommand.processCommand(admin, new String[] {"set", "serverUpdateChannel", "stable"});
+        assertEquals(UpdateManager.State.IDLE, manager.state());
+        admin.messages.clear();
+        updateCommand.processCommand(admin, new String[] {"update", "download"});
+        assertEquals(1, admin.messages.size());
+        assertEquals("schematica.command.update.check_first", key(admin.messages.get(0)));
+    }
+
     private static void waitUntil(java.util.function.BooleanSupplier condition) throws InterruptedException {
         long deadline = System.nanoTime() + 5000000000L;
         while (!condition.getAsBoolean()) {

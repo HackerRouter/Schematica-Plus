@@ -9,7 +9,9 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 
 public class SchematicSafetyTest {
     @Rule public TemporaryFolder temporary = new TemporaryFolder();
@@ -72,5 +74,19 @@ public class SchematicSafetyTest {
         for (String name : new String[] {"../outside", "..\\outside.schemplus", "C:outside", "/absolute.schematic"}) {
             assertThrows(IOException.class, () -> FileUtils.findSchematicFile(directory, name, false));
         }
+    }
+
+    @Test public void containsHandlesFilesystemRootsAndRejectsRootSelf() throws IOException {
+        File directory = temporary.newFolder("contains_root");
+        File child = new File(directory, "child.schematic");
+        assertTrue(FileUtils.contains(directory, child));
+        assertFalse(FileUtils.contains(directory, directory));
+        assertFalse(FileUtils.contains(null, child));
+        assertFalse(FileUtils.contains(directory, (File) null));
+
+        File root = directory.getCanonicalFile();
+        while (root.getParentFile() != null) root = root.getParentFile();
+        assertTrue(FileUtils.contains(root, directory));
+        assertFalse(FileUtils.contains(root, root));
     }
 }

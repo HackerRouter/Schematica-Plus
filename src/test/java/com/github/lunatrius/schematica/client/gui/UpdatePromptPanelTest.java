@@ -163,6 +163,32 @@ public class UpdatePromptPanelTest {
         assertTrue(panel.message(), panel.message().contains("schematica.ui.update.server_client_older:[1.0.0-beta.5, 1.0.0]"));
     }
 
+    @Test public void failedDownloadShowsBothRetryAndCheckAgainButtons() throws Exception {
+        File updatesDir = temporary.newFolder("updates_failed");
+        UpdateManager manager = UpdateManagerTestHelper.create(
+            new UpdateManager.Transport() {
+                @Override public String fetchReleasesJson() { return RELEASE_JSON; }
+                @Override public void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
+                    UpdateHttpClient.ProgressListener listener) {}
+            },
+            null,
+            updatesDir,
+            new AtomicReference<>(""),
+            new AtomicBoolean(false));
+
+        manager.checkForUpdates(false);
+        waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE);
+        manager.startDownload();
+        assertEquals(UpdateManager.State.FAILED, manager.state());
+
+        UpdatePromptPanel panel = new UpdatePromptPanel(text -> text.length() * 6, 9, (key, args) -> key, manager,
+            new ServerModVersion(), () -> {}, () -> {});
+        panel.layout(new UiBounds(0, 0, 480, 320));
+        assertTrue(panel.downloadButton().isVisible());
+        assertTrue(panel.checkAgainButton().isVisible());
+        assertTrue(panel.settingsButton().isVisible());
+    }
+
     private static void waitUntil(java.util.function.BooleanSupplier condition) throws InterruptedException {
         long deadline = System.nanoTime() + 5000000000L;
         while (!condition.getAsBoolean()) {

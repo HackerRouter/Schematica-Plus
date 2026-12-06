@@ -106,8 +106,12 @@ public final class UpdatePromptPanel extends UiPanel {
         }));
         closeGameNowButton = add(new UiButton(() -> "\u00a7a" + tr("schematica.ui.update.close_game_now") + "\u00a7r", button -> {
             if (button == 0) {
-                closeModal.run();
                 manager.applyNowAndShutdown();
+                if (manager.state() != UpdateManager.State.FAILED) {
+                    closeModal.run();
+                } else {
+                    syncFromManager(true);
+                }
             }
         }));
         laterButton = add(new UiButton(() -> tr("schematica.ui.update.later"), button -> {
@@ -199,7 +203,7 @@ public final class UpdatePromptPanel extends UiPanel {
                 dialogTitle = tr("schematica.ui.update.title.failed");
                 message = appendServerBlock(tr("schematica.ui.update.failed", error == null ? "Unknown error" : error), serverBlock);
                 if (release != null) downloadButton.setVisible(true);
-                else checkAgainButton.setVisible(true);
+                checkAgainButton.setVisible(true);
                 settingsButton.setVisible(true);
                 closeButton.setVisible(true);
                 break;
@@ -422,6 +426,7 @@ public final class UpdatePromptPanel extends UiPanel {
     UiButton settingsButton() { return settingsButton; }
     UiButton closeGameNowButton() { return closeGameNowButton; }
     UiButton laterButton() { return laterButton; }
+    UiButton checkAgainButton() { return checkAgainButton; }
     String message() { return message; }
 
     private static boolean equalsNullable(Object a, Object b) {

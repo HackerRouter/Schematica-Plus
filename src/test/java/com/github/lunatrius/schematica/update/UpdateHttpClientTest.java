@@ -89,6 +89,13 @@ public class UpdateHttpClientTest {
             exchange.sendResponseHeaders(404, -1);
             exchange.close();
         });
+        server.createContext("/badmanifest", exchange -> {
+            byte[] html = "<html>blocked</html>".getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, html.length);
+            try (OutputStream body = exchange.getResponseBody()) {
+                body.write(html);
+            }
+        });
         server.start();
     }
 
@@ -185,5 +192,21 @@ public class UpdateHttpClientTest {
             assertTrue(expected.getMessage(), expected.getMessage().contains("rate limit exceeded"));
             assertTrue(expected.getMessage(), expected.getMessage().contains("minute"));
         }
+    }
+
+    @Test public void fallsBackToApiWhenManifestPayloadIsInvalidAndRejectsOversizeDownload() throws Exception {
+        UpdateManager.ManifestWithFallbackTransport transport =
+            new UpdateManager.ManifestWithFallbackTransport(url("/badmanifest"), url("/etag"));
+        assertEquals("{\"releases\":[]}", transport.fetchReleasesJson());
+
+        File destination = new File(temporary.getRoot(), "oversize.jar");
+        try {
+            UpdateHttpClient.downloadVerifiedJar(url("/download"), destination, 4L, null, new AtomicBoolean(false), null);
+            fail("Expected size exceeded IOException");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage(), expected.getMessage().contains("exceeded expected"));
+        }
+        assertFalse(destination.exists());
+        assertFalse(new File(temporary.getRoot(), "oversize.jar.part").exists());
     }
 }

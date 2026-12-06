@@ -2,6 +2,7 @@
 package com.github.lunatrius.schematica.client.util;
 
 import java.awt.Desktop;
+import java.io.File;
 import java.net.URI;
 import java.util.concurrent.TimeUnit;
 
@@ -35,28 +36,36 @@ public final class IssueReport {
     }
 
     private static boolean openBrowser() {
-        try {
-            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
-                Desktop.getDesktop().browse(URI.create(URL));
-                return true;
-            }
-        } catch (Exception error) {
-            Reference.logger.debug("Could not open the issue tracker with Desktop", error);
-        }
+        Util.EnumOS os = Util.getOSType();
         try {
             String[] command;
-            switch (Util.getOSType()) {
+            switch (os) {
                 case OSX: command = new String[] {"/usr/bin/open", URL}; break;
                 case WINDOWS: command = new String[] {"rundll32", "url.dll,FileProtocolHandler", URL}; break;
                 default: command = new String[] {"xdg-open", URL}; break;
             }
-            Process process = new ProcessBuilder(command).inheritIO().start();
+            File nullSink = os == Util.EnumOS.WINDOWS ? new File("NUL") : new File("/dev/null");
+            Process process = new ProcessBuilder(command)
+                .redirectInput(nullSink)
+                .redirectOutput(nullSink)
+                .redirectError(nullSink)
+                .start();
             if (!process.waitFor(5, TimeUnit.SECONDS) || process.exitValue() == 0) return true;
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
             return false;
         } catch (Exception error) {
             Reference.logger.debug("Could not open the issue tracker with the system browser command", error);
+        }
+        if (os != Util.EnumOS.OSX) {
+            try {
+                if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                    Desktop.getDesktop().browse(URI.create(URL));
+                    return true;
+                }
+            } catch (Exception error) {
+                Reference.logger.debug("Could not open the issue tracker with Desktop", error);
+            }
         }
         try {
             if (Sys.openURL(URL)) return true;

@@ -9,12 +9,18 @@ public final class UpdateManagerTestHelper {
 
     public static UpdateManager create(UpdateManager.Transport transport, File currentJar, File updatesDir,
         AtomicReference<String> ignored, AtomicBoolean shutdownCalled) {
+        return create(transport, currentJar, updatesDir, () -> "auto", ignored, shutdownCalled);
+    }
+
+    public static UpdateManager create(UpdateManager.Transport transport, File currentJar, File updatesDir,
+        java.util.function.Supplier<String> channelSupplier, AtomicReference<String> ignored,
+        AtomicBoolean shutdownCalled) {
         return new UpdateManager(
             transport,
             () -> currentJar,
             (dir, oldJar, stagedJar, targetJar) -> {},
             () -> "1.0.0-beta.5",
-            () -> "auto",
+            channelSupplier,
             ignored::get,
             ignored::set,
             () -> updatesDir,

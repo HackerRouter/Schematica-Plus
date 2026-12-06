@@ -55,6 +55,7 @@ import com.github.lunatrius.schematica.handler.VisualSettings;
 import com.github.lunatrius.schematica.handler.client.WorldHandler;
 import com.github.lunatrius.schematica.reference.Names;
 import com.github.lunatrius.schematica.reference.Reference;
+import com.github.lunatrius.schematica.update.UpdateManager;
 import com.github.lunatrius.schematica.util.ColorValue;
 import com.github.lunatrius.schematica.util.HudAlignment;
 
@@ -400,6 +401,9 @@ public class GuiModConfig extends UiScreen implements HotkeyHooks.Capture {
                     Reference.MODID, null, mc.theWorld != null, restart));
             }
             RendererSchematicGlobal.INSTANCE.refresh();
+            if (UpdateManager.INSTANCE.hasChannelChanged()) {
+                UpdateManager.INSTANCE.checkForUpdates(false);
+            }
         }
         if (keysChanged) {
             Hotkeys.save();

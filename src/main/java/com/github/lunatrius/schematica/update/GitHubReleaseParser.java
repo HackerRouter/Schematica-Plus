@@ -40,6 +40,15 @@ public final class GitHubReleaseParser {
         return best;
     }
 
+    static boolean isValidReleasesPayload(String json) {
+        if (json == null || json.trim().isEmpty()) return false;
+        try {
+            return extractReleasesArray(new JsonParser().parse(json)) != null;
+        } catch (RuntimeException error) {
+            return false;
+        }
+    }
+
     private static JsonArray extractReleasesArray(JsonElement root) {
         if (root == null) return null;
         if (root.isJsonArray()) return root.getAsJsonArray();
@@ -69,7 +78,7 @@ public final class GitHubReleaseParser {
         if (asset == null) return null;
         String assetName = stringField(asset, "name");
         String downloadUrl = stringField(asset, "browser_download_url");
-        if (assetName == null || downloadUrl == null || downloadUrl.isEmpty()) return null;
+        if (assetName == null || downloadUrl == null || !downloadUrl.toLowerCase(Locale.ROOT).startsWith("https://")) return null;
         long assetSize = longField(asset, "size");
         String sha256 = parseSha256Digest(stringField(asset, "digest"));
         return new UpdateRelease(

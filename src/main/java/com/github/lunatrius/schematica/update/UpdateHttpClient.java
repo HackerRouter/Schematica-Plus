@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.GeneralSecurityException;
@@ -46,6 +47,7 @@ public final class UpdateHttpClient {
     private static final int DOWNLOAD_READ_TIMEOUT_MS = 30000;
     private static final int MAX_REDIRECTS = 5;
     private static final int MAX_TEXT_BYTES = 2 * 1024 * 1024;
+    private static final long MAX_DOWNLOAD_BYTES = 128L * 1024L * 1024L;
     private static final SSLSocketFactory TLS_SOCKET_FACTORY = createTlsSocketFactory();
 
     private UpdateHttpClient() {}
@@ -140,6 +142,12 @@ public final class UpdateHttpClient {
                     out.write(buffer, 0, read);
                     sha256.update(buffer, 0, read);
                     downloaded += read;
+                    if (expectedSize > 0L && downloaded > expectedSize) {
+                        throw new IOException("Downloaded file size exceeded expected " + expectedSize + " bytes");
+                    }
+                    if (expectedSize <= 0L && downloaded > MAX_DOWNLOAD_BYTES) {
+                        throw new IOException("Downloaded update file exceeded maximum allowed size");
+                    }
                     if (listener != null) listener.onProgress(downloaded, totalExpected, false);
                 }
             }
@@ -160,7 +168,12 @@ public final class UpdateHttpClient {
                 }
             }
             verifyZipArchive(partFile);
-            Files.move(partFile.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(partFile.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(partFile.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
         } catch (IOException | RuntimeException error) {
             try {
                 Files.deleteIfExists(partFile.toPath());
@@ -175,10 +188,16 @@ public final class UpdateHttpClient {
     private static HttpURLConnection openFollowingRedirects(String initialUrl, String accept, String ifNoneMatch,
         int readTimeoutMs) throws IOException {
         URL current = new URL(initialUrl);
+        String initialProtocol = current.getProtocol().toLowerCase(Locale.ROOT);
+        boolean startedHttps = "https".equals(initialProtocol);
+        String initialHost = current.getHost();
         for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
             String protocol = current.getProtocol().toLowerCase(Locale.ROOT);
             if (!"https".equals(protocol) && !"http".equals(protocol)) {
                 throw new IOException("Unsupported URL protocol: " + protocol);
+            }
+            if (startedHttps && !"https".equals(protocol)) {
+                throw new IOException("Refusing insecure redirect from HTTPS to " + protocol);
             }
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
             if (connection instanceof HttpsURLConnection && TLS_SOCKET_FACTORY != null) {
@@ -189,7 +208,8 @@ public final class UpdateHttpClient {
             connection.setReadTimeout(readTimeoutMs);
             connection.setRequestProperty("User-Agent", "Schematica-Plus/" + Reference.VERSION);
             if (accept != null) connection.setRequestProperty("Accept", accept);
-            if (ifNoneMatch != null && !ifNoneMatch.trim().isEmpty()) {
+            boolean sameHost = initialHost != null && initialHost.equalsIgnoreCase(current.getHost());
+            if (sameHost && ifNoneMatch != null && !ifNoneMatch.trim().isEmpty()) {
                 connection.setRequestProperty("If-None-Match", ifNoneMatch);
             }
             int code = connection.getResponseCode();
@@ -234,6 +254,9 @@ public final class UpdateHttpClient {
 
     private static SSLSocketFactory createTlsSocketFactory() {
         try {
+            for (String protocol : SSLContext.getDefault().getSupportedSSLParameters().getProtocols()) {
+                if ("TLSv1.3".equals(protocol)) return null;
+            }
             SSLContext context = SSLContext.getInstance("TLSv1.2");
             context.init(null, null, null);
             return context.getSocketFactory();

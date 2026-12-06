@@ -63,6 +63,9 @@ public final class UpdateManager {
             try {
                 UpdateHttpClient.CachedResponse response = UpdateHttpClient.fetchTextCached(
                     manifestUrl, "application/json", manifestEtag, manifestBody);
+                if (!GitHubReleaseParser.isValidReleasesPayload(response.body)) {
+                    throw new IOException("Invalid update manifest JSON");
+                }
                 manifestEtag = response.etag;
                 manifestBody = response.body;
                 return response.body;
@@ -72,6 +75,9 @@ public final class UpdateManager {
             }
             UpdateHttpClient.CachedResponse fallback = UpdateHttpClient.fetchTextCached(
                 apiUrl, "application/vnd.github+json", apiEtag, apiBody);
+            if (!GitHubReleaseParser.isValidReleasesPayload(fallback.body)) {
+                throw new IOException("Invalid update metadata JSON from GitHub Releases API");
+            }
             apiEtag = fallback.etag;
             apiBody = fallback.body;
             return fallback.body;
@@ -99,6 +105,7 @@ public final class UpdateManager {
     private final Object lock = new Object();
     private final AtomicBoolean shutdownHookRegistered = new AtomicBoolean(false);
     private final AtomicBoolean downloadCancelled = new AtomicBoolean(false);
+    private final AtomicBoolean applicatorLaunched = new AtomicBoolean(false);
 
     private State state = State.IDLE;
     private UpdateRelease availableRelease;
@@ -111,6 +118,7 @@ public final class UpdateManager {
     private String errorMessage;
     private String dismissedTagThisSession;
     private boolean deferredApplyPrompt;
+    private String lastCheckedChannel;
 
     UpdateManager(Transport transport, Supplier<File> jarLocator, ApplicatorStarter applicatorStarter,
         Supplier<String> currentVersionSupplier, Supplier<String> channelSupplier,
@@ -154,8 +162,24 @@ public final class UpdateManager {
     }
 
     private void startCleanupThread() {
-        Thread cleanup = new Thread(() -> UpdateApplicatorLauncher.cleanupStaleFiles(updatesDirSupplier.get(), stagedFile),
-            "Schematica Plus update cleanup");
+        Thread cleanup = new Thread(() -> {
+            File updatesDir = updatesDirSupplier.get();
+            File active;
+            boolean downloading;
+            synchronized (lock) {
+                active = stagedFile;
+                downloading = state == State.DOWNLOADING;
+            }
+            UpdateApplicatorLauncher.cleanupStaleFiles(updatesDir, active, !downloading);
+            File currentJar = jarLocator.get();
+            if (currentJar != null && currentJar.getParentFile() != null) {
+                UpdateApplicatorLauncher.cleanupStaleTempTargets(currentJar.getParentFile());
+            }
+            String failure = UpdateApplicatorLauncher.readLastFailureMessage(updatesDir);
+            if (failure != null) {
+                Reference.logger.warn("Previous Schematica Plus update did not complete: {}", failure);
+            }
+        }, "Schematica Plus update cleanup");
         cleanup.setDaemon(true);
         cleanup.start();
     }
@@ -167,6 +191,10 @@ public final class UpdateManager {
     public boolean checkForUpdates(boolean manual, Runnable onFinished) {
         synchronized (lock) {
             if (state == State.CHECKING || state == State.DOWNLOADING || state == State.READY_TO_APPLY) return false;
+            if (hasChannelChangedLocked()) {
+                availableRelease = null;
+                dismissedTagThisSession = null;
+            }
             state = State.CHECKING;
             errorMessage = null;
             if (manual) dismissedTagThisSession = null;
@@ -181,11 +209,13 @@ public final class UpdateManager {
     }
 
     void runCheck() {
+        String channel = channelSupplier.get();
         try {
             String json = transport.fetchReleasesJson();
-            UpdateRelease found = GitHubReleaseParser.findLatestUpdate(json, currentVersionSupplier.get(), channelSupplier.get());
+            UpdateRelease found = GitHubReleaseParser.findLatestUpdate(json, currentVersionSupplier.get(), channel);
             synchronized (lock) {
                 if (state != State.CHECKING) return;
+                lastCheckedChannel = channel;
                 if (found != null) {
                     availableRelease = found;
                     state = State.UPDATE_AVAILABLE;
@@ -222,14 +252,12 @@ public final class UpdateManager {
             if (currentJar == null) {
                 errorMessage = "Automatic update requires running from a packaged mod JAR file.";
                 state = State.FAILED;
-                if (onFinished != null) onFinished.run();
                 return false;
             }
             targetJar = ModJarLocator.resolveTargetJar(currentJar, release.assetName);
             if (targetJar == null) {
                 errorMessage = "Invalid update filename received from release metadata.";
                 state = State.FAILED;
-                if (onFinished != null) onFinished.run();
                 return false;
             }
             destination = new File(updatesDirSupplier.get(), targetJar.getName());
@@ -268,6 +296,7 @@ public final class UpdateManager {
                 stagedFile = destination;
                 scheduledOldJar = currentJar;
                 scheduledTargetJar = targetJar;
+                applicatorLaunched.set(false);
                 verifying = false;
                 deferredApplyPrompt = false;
                 state = State.READY_TO_APPLY;
@@ -275,11 +304,21 @@ public final class UpdateManager {
             registerShutdownHookIfNeeded();
             Reference.logger.info("Downloaded Schematica Plus update {} to {}", release.tag, destination.getName());
         } catch (CancellationException cancelled) {
+            tryDelete(destination);
             synchronized (lock) {
                 verifying = false;
                 state = State.UPDATE_AVAILABLE;
             }
         } catch (Exception error) {
+            if (downloadCancelled.get()) {
+                tryDelete(destination);
+                synchronized (lock) {
+                    verifying = false;
+                    errorMessage = null;
+                    state = State.UPDATE_AVAILABLE;
+                }
+                return;
+            }
             Reference.logger.warn("Failed to download Schematica Plus update {}: {}", release.tag, error.getMessage());
             synchronized (lock) {
                 verifying = false;
@@ -317,7 +356,12 @@ public final class UpdateManager {
 
     public void applyNowAndShutdown() {
         synchronized (lock) {
-            if (state != State.READY_TO_APPLY || stagedFile == null || !stagedFile.isFile()) return;
+            if (state != State.READY_TO_APPLY) return;
+            if (stagedFile == null || !stagedFile.isFile()) {
+                errorMessage = "Staged update file is missing.";
+                state = State.FAILED;
+                return;
+            }
         }
         registerShutdownHookIfNeeded();
         shutdownAction.run();
@@ -374,6 +418,31 @@ public final class UpdateManager {
         return channelSupplier.get();
     }
 
+    public boolean hasChannelChanged() {
+        synchronized (lock) {
+            return hasChannelChangedLocked();
+        }
+    }
+
+    public boolean resetIfChannelChanged() {
+        synchronized (lock) {
+            if (!hasChannelChangedLocked()) return false;
+            state = State.IDLE;
+            availableRelease = null;
+            errorMessage = null;
+            dismissedTagThisSession = null;
+            lastCheckedChannel = null;
+            return true;
+        }
+    }
+
+    private boolean hasChannelChangedLocked() {
+        if (state != State.UPDATE_AVAILABLE && state != State.UP_TO_DATE && state != State.FAILED) return false;
+        if (lastCheckedChannel == null) return false;
+        String current = channelSupplier.get();
+        return current != null && !lastCheckedChannel.equalsIgnoreCase(current);
+    }
+
     public boolean canReplaceInPlace() {
         return jarLocator.get() != null;
     }
@@ -395,9 +464,11 @@ public final class UpdateManager {
             target = scheduledTargetJar;
         }
         if (oldJar == null || staged == null || target == null || !staged.isFile()) return;
+        if (!applicatorLaunched.compareAndSet(false, true)) return;
         try {
             applicatorStarter.start(updatesDirSupplier.get(), oldJar, staged, target);
         } catch (IOException error) {
+            applicatorLaunched.set(false);
             Reference.logger.error("Failed to launch Schematica Plus update applicator on exit: {}", error.getMessage());
         }
     }

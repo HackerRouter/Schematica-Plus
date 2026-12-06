@@ -3,8 +3,10 @@ package com.github.lunatrius.schematica.update;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class GitHubReleaseParserTest {
 
@@ -111,5 +113,15 @@ public class GitHubReleaseParserTest {
         assertNotNull(release);
         assertEquals("1.0.0-beta.5", release.tag);
         assertEquals(SHA_BETA5, release.sha256);
+    }
+
+    @Test public void rejectsNonHttpsDownloadUrlsAndInvalidPayloads() {
+        String insecure = "[{\"tag_name\":\"1.0.0\",\"draft\":false,\"prerelease\":false,"
+            + "\"assets\":[{\"name\":\"schematica_plus-1.0.0.jar\",\"size\":10,\"browser_download_url\":\"http://example.invalid/100.jar\"}]}]";
+        assertNull(GitHubReleaseParser.findLatestUpdate(insecure, "1.0.0-beta.5", "auto"));
+        assertFalse(GitHubReleaseParser.isValidReleasesPayload("<html>captive portal</html>"));
+        assertFalse(GitHubReleaseParser.isValidReleasesPayload("{\"schemaVersion\":1}"));
+        assertTrue(GitHubReleaseParser.isValidReleasesPayload("{\"releases\":[]}"));
+        assertTrue(GitHubReleaseParser.isValidReleasesPayload("[]"));
     }
 }

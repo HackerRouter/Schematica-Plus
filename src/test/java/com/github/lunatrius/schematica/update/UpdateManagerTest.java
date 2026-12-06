@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.Rule;
@@ -13,6 +14,7 @@ import org.junit.rules.TemporaryFolder;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class UpdateManagerTest {
@@ -117,9 +119,96 @@ public class UpdateManagerTest {
 
         manager.checkForUpdates(false);
         waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE);
-        manager.startDownload();
+        AtomicInteger callbackCount = new AtomicInteger();
+        assertFalse(manager.startDownload(callbackCount::incrementAndGet));
+        assertEquals(0, callbackCount.get());
         assertEquals(UpdateManager.State.FAILED, manager.state());
         assertTrue(manager.errorMessage().contains("packaged mod JAR"));
+    }
+
+    @Test public void tracksChannelChangesAndLaunchesApplicatorOnlyOnce() throws Exception {
+        File modsDir = temporary.newFolder("mods_channel");
+        File updatesDir = temporary.newFolder("updates_channel");
+        File currentJar = new File(modsDir, "schematica_plus-1.0.0-beta.5.jar");
+        Files.write(currentJar.toPath(), new byte[] {1});
+        AtomicReference<String> channel = new AtomicReference<>("prerelease");
+        AtomicInteger launchCount = new AtomicInteger();
+
+        UpdateManager manager = new UpdateManager(
+            new UpdateManager.Transport() {
+                @Override public String fetchReleasesJson() { return RELEASE_JSON; }
+                @Override public void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
+                    UpdateHttpClient.ProgressListener listener) throws IOException {
+                    Files.createDirectories(destination.toPath().getParent());
+                    Files.write(destination.toPath(), new byte[] {1, 2, 3});
+                }
+            },
+            () -> currentJar,
+            (dir, oldJar, stagedJar, targetJar) -> launchCount.incrementAndGet(),
+            () -> "1.0.0-beta.5",
+            channel::get,
+            () -> "",
+            value -> {},
+            () -> updatesDir,
+            () -> {},
+            false);
+
+        manager.checkForUpdates(false);
+        waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE);
+        assertFalse(manager.hasChannelChanged());
+
+        channel.set("stable");
+        assertTrue(manager.hasChannelChanged());
+        assertTrue(manager.resetIfChannelChanged());
+        assertEquals(UpdateManager.State.IDLE, manager.state());
+        assertNull(manager.availableRelease());
+        assertFalse(manager.hasChannelChanged());
+
+        manager.checkForUpdates(false);
+        waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE);
+        assertTrue(manager.startDownload(null));
+        waitUntil(() -> manager.state() == UpdateManager.State.READY_TO_APPLY);
+
+        manager.launchScheduledUpdateOnExit();
+        manager.launchScheduledUpdateOnExit();
+        assertEquals(1, launchCount.get());
+    }
+
+    @Test public void cancellationDuringIoExceptionReturnsToUpdateAvailable() throws Exception {
+        File modsDir = temporary.newFolder("mods_cancel");
+        File updatesDir = temporary.newFolder("updates_cancel");
+        File currentJar = new File(modsDir, "schematica_plus-1.0.0-beta.5.jar");
+        Files.write(currentJar.toPath(), new byte[] {1});
+
+        UpdateManager manager = new UpdateManager(
+            new UpdateManager.Transport() {
+                @Override public String fetchReleasesJson() { return RELEASE_JSON; }
+                @Override public void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
+                    UpdateHttpClient.ProgressListener listener) throws IOException {
+                    Files.createDirectories(destination.toPath().getParent());
+                    Files.write(destination.toPath(), new byte[] {1});
+                    cancelled.set(true);
+                    throw new IOException("socket closed after cancel");
+                }
+            },
+            () -> currentJar,
+            (dir, oldJar, stagedJar, targetJar) -> {},
+            () -> "1.0.0-beta.5",
+            () -> "auto",
+            () -> "",
+            value -> {},
+            () -> updatesDir,
+            () -> {},
+            false);
+
+        manager.checkForUpdates(false);
+        waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE);
+        AtomicBoolean finished = new AtomicBoolean();
+        assertTrue(manager.startDownload(() -> finished.set(true)));
+        waitUntil(finished::get);
+        assertEquals(UpdateManager.State.UPDATE_AVAILABLE, manager.state());
+        assertNull(manager.errorMessage());
+        assertFalse(new File(updatesDir, "schematica_plus-1.0.0-beta.6.jar").exists());
     }
 
     private static void waitUntil(java.util.function.BooleanSupplier condition) throws InterruptedException {

@@ -88,15 +88,19 @@ final class NativeImagePicker {
     }
 
     private static Result pickMac(String title, File initialDirectory) {
-        String escapedTitle = title.replace("\\", "\\\\").replace("\"", "\\\"");
+        String escapedTitle = escapeAppleScript(title);
         StringBuilder script = new StringBuilder("POSIX path of (choose file of type {\"public.png\", \"public.jpeg\", \"com.microsoft.bmp\", \"com.compuserve.gif\"} with prompt \"")
             .append(escapedTitle).append("\"");
         if (initialDirectory != null && initialDirectory.isDirectory()) {
-            String escapedDir = initialDirectory.getAbsolutePath().replace("\\", "\\\\").replace("\"", "\\\"");
+            String escapedDir = escapeAppleScript(initialDirectory.getAbsolutePath());
             script.append(" default location POSIX file \"").append(escapedDir).append("\"");
         }
         script.append(")");
         return runCommand(new String[] {"osascript", "-e", script.toString()}, true);
+    }
+
+    private static String escapeAppleScript(String value) {
+        return value.replace("\r", " ").replace("\n", " ").replace("\\", "\\\\").replace("\"", "\\\"");
     }
 
     private static Result pickZenity(String title, File initialDirectory) {
@@ -128,7 +132,11 @@ final class NativeImagePicker {
     private static Result runCommand(String[] command, boolean treatNonZeroAsCancel) {
         Process process = null;
         try {
-            process = new ProcessBuilder(command).redirectErrorStream(false).start();
+            File nullSink = Util.getOSType() == Util.EnumOS.WINDOWS ? new File("NUL") : new File("/dev/null");
+            process = new ProcessBuilder(command)
+                .redirectInput(nullSink)
+                .redirectError(nullSink)
+                .start();
             String output = readFirstLine(process);
             int code = process.waitFor();
             if (code == 0 && output != null && !output.trim().isEmpty()) {

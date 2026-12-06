@@ -91,11 +91,18 @@ public class FileUtils {
         return contains(root, new File(root, filename));
     }
 
-    // http://stackoverflow.com/q/18227634/1166946
     public static boolean contains(final File root, final File file) {
+        if (root == null || file == null) {
+            return false;
+        }
         try {
-            return file.getCanonicalPath()
-                .startsWith(root.getCanonicalPath() + File.separator);
+            String rootCanonical = root.getCanonicalPath();
+            String fileCanonical = file.getCanonicalPath();
+            if (fileCanonical.equals(rootCanonical)) {
+                return false;
+            }
+            String prefix = rootCanonical.endsWith(File.separator) ? rootCanonical : rootCanonical + File.separator;
+            return fileCanonical.startsWith(prefix);
         } catch (IOException e) {
             Reference.logger.error("", e);
         }
