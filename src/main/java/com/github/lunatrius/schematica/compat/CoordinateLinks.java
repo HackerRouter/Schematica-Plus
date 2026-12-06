@@ -204,7 +204,7 @@ public final class CoordinateLinks {
         add("mcjty.rftools.blocks.screens.ScreenControllerTileEntity",
             new Spec("", "screensx", "screensy", "screensz", false, null, false, true));
         add("mekanism.common.tile.TileEntityBoundingBlock", triple("main"));
-        add("mekanism.common.tile.TileEntityDigitalMiner", point("", null, "minY", null, null), point("", null, "maxY", null, null));
+        add("mekanism.common.tile.TileEntityDigitalMiner", new Spec("", null, "minY", "maxY", true, null, false));
         add("defense.common.tile.TileLauncherPrefab", point("target", "x", "y", "z", null));
         add("com.hbm.tileentity.network.TileEntityPylonBase", new Spec("", "con%d", null, null, false, null, false, true));
         add("zmaster587.libVulpes.tile.TilePointer", triple("master"));
@@ -600,6 +600,14 @@ public final class CoordinateLinks {
 
     /** A box of the spec's minimum keys and the same keys with Min/min turned into Max/max. */
     private static void box(NBTTagCompound tag, Spec spec, Mapping mapping) {
+        if (spec.x == null) {
+            if (!tag.hasKey(spec.y) || !tag.hasKey(spec.z)) return;
+            double a = mapping.map(new double[] {0, number(tag, spec.y), 0})[1];
+            double b = mapping.map(new double[] {0, number(tag, spec.z), 0})[1];
+            put(tag, spec.y, Math.min(a, b));
+            put(tag, spec.z, Math.max(a, b));
+            return;
+        }
         String[] min = {spec.x, spec.y, spec.z}, max = new String[3];
         for (int i = 0; i < 3; i++) max[i] = min[i].replace("Min", "Max").replace("min", "max");
         for (String key : min) if (!tag.hasKey(key) || tag.getInteger(key) == Integer.MAX_VALUE) return;

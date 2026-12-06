@@ -42,12 +42,32 @@ public class AdvSolarVisualAdapterTest {
         assertEquals(4, preview.getFacing());
     }
 
-    @Test public void turnsSavedFacingInTileFacingAdapter() {
+    public static final class PersistentAdvSolarTile extends TileEntityBase {
+        @Override
+        public void writeToNBT(NBTTagCompound tag) {
+            super.writeToNBT(tag);
+            tag.setShort("facing", facing);
+        }
+
+        @Override
+        public void readFromNBT(NBTTagCompound tag) {
+            super.readFromNBT(tag);
+            facing = tag.getShort("facing");
+        }
+    }
+
+    @Test public void turnsSavedFacingAndAvoidsDoublePreviewRotation() {
+        PersistentAdvSolarTile tile = new PersistentAdvSolarTile();
+        tile.facing = 2;
         NBTTagCompound data = new NBTTagCompound();
         data.setShort("facing", (short) 2);
-        TileFacingAdapter.apply(TileFacingAdapter.rulesFor(TileEntityBase.class.getName()), data, 'Y');
+        VisualAdapters.transformNBT(tile, () -> data, 'Y');
         assertEquals((short) 5, data.getShort("facing"));
-        TileFacingAdapter.apply(TileFacingAdapter.rulesFor(TileEntityBase.class.getName()), data, 'x');
+        VisualAdapters.transformNBT(tile, () -> data, 'x');
         assertEquals((short) 4, data.getShort("facing"));
+
+        VisualAdapters.transformPreview(tile, 'Y');
+        assertEquals((short) 5, tile.getFacing());
+        assertEquals((short) 5, tile.prevFacing);
     }
 }

@@ -90,11 +90,20 @@ public class MekanismCompatTest {
 
         TileEntityDigitalMiner miner = new TileEntityDigitalMiner();
         NBTTagCompound minerTag = new NBTTagCompound();
+        minerTag.setInteger("x", 0);
+        minerTag.setInteger("y", 64);
+        minerTag.setInteger("z", 0);
         minerTag.setInteger("minY", 10);
         minerTag.setInteger("maxY", 60);
-        CoordinateLinks.capture(miner, minerTag, 0, 5, 0);
-        assertEquals(5, minerTag.getInteger("minY"));
-        assertEquals(55, minerTag.getInteger("maxY"));
+        CoordinateLinks.capture(miner, minerTag, 0, 64, 0);
+        assertEquals(-54, minerTag.getInteger("minY"));
+        assertEquals(-4, minerTag.getInteger("maxY"));
+        CoordinateLinks.transform(miner, minerTag, 'y', 10, 100, 10);
+        assertEquals(103, minerTag.getInteger("minY"));
+        assertEquals(153, minerTag.getInteger("maxY"));
+        CoordinateLinks.paste(CoordinateLinks.rulesFor(TileEntityDigitalMiner.class.getName()), minerTag, 0, 64, 0, 0);
+        assertEquals(103, minerTag.getInteger("minY"));
+        assertEquals(153, minerTag.getInteger("maxY"));
 
         TileLauncherPrefab launcher = new TileLauncherPrefab();
         NBTTagCompound launcherTag = new NBTTagCompound();

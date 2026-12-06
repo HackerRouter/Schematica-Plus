@@ -47,9 +47,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
     private static final ForgeDirection[] HORIZONTAL_SIDES = {ForgeDirection.SOUTH, ForgeDirection.WEST, ForgeDirection.NORTH, ForgeDirection.EAST};
 
     static {
-        // IndustrialCraft 2 (and IC2 based: Advanced Solar Panels, Nuclear Control panels, Compact Kinetic Generators)
         add("ic2.core.block.TileEntityBlock", ordinal("facing"));
-        add("advsolar.common.tiles.TileEntityBase", ordinal("facing"));
         // EnderIO
         add("crazypants.enderio.machine.AbstractMachineEntity", ordinal("facing"), sideKeys("face"));
         add("crazypants.enderio.machine.enchanter.TileEnchanter", ordinal("facing"));
@@ -252,7 +250,6 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
         add("com.bioxx.tfc.TileEntities.TEStand", new Rule(Kind.YAW, "yaw", ALL));
         add("matteroverdrive.tile.TileEntityBoundingBox", ordinal("bp_dir"));
         add("matteroverdrive.tile.pipes.TileEntityPipe", new Rule(Kind.MASK, "Connections", ALL));
-        add("pneumaticCraft.common.tileentity.TileEntityPressureTube", sideKeys("sideConnected"));
         add("com.github.abrarsyed.secretroomsmod.blocks.TileEntityCamo", sideKeys("isCamo"));
         add("thaumic.tinkerer.common.block.tile.TileCamo", new Rule(Kind.CAMO_META, "camo:camoMeta", ALL));
         add("com.mrcrayfish.furniture.tileentity.TileEntityPlate", new Rule(Kind.HORIZONTAL, "Rotation", "Yxz"));
@@ -288,12 +285,19 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
 
     private static List<Rule> rules(Object tile) {
         List<Rule> result = new ArrayList<>();
-        for (Map.Entry<String, List<Rule>> entry : RULES.entrySet()) if (Reflect.is(tile, entry.getKey())) result.addAll(entry.getValue());
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Map.Entry<String, List<Rule>> entry : RULES.entrySet()) {
+            if (!Reflect.is(tile, entry.getKey())) continue;
+            for (Rule rule : entry.getValue()) {
+                if (seen.add(rule.kind.name() + ':' + rule.key)) result.add(rule);
+            }
+        }
         if (Reflect.is(tile, "noppes.npcs.blocks.tiles.TileColorable")) {
             boolean eightWay = Reflect.is(tile, "noppes.npcs.blocks.tiles.TileBarrel")
                 || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileCampfire")
                 || Reflect.is(tile, "noppes.npcs.blocks.tiles.TileLamp");
-            result.add(new Rule(eightWay ? Kind.ROTATION8 : Kind.HORIZONTAL, "BannerRotation", "Yxz"));
+            Rule rule = new Rule(eightWay ? Kind.ROTATION8 : Kind.HORIZONTAL, "BannerRotation", "Yxz");
+            if (seen.add(rule.kind.name() + ':' + rule.key)) result.add(rule);
         }
         return result;
     }
@@ -686,7 +690,7 @@ final class TileFacingAdapter implements ISchematicVisualAdapter {
                     if (block == null) break;
                     int meta = data.getInteger(metaKey);
                     int turned = BlockMetaTransform.transform(block, meta, operation);
-                    data.setInteger(metaKey, turned);
+                    if (turned >= 0) data.setInteger(metaKey, turned);
                     Block turnedBlock = BlockMetaTransform.block(block, operation);
                     if (turnedBlock != null && turnedBlock != block) {
                         String turnedName = Block.blockRegistry.getNameForObject(turnedBlock);

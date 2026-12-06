@@ -1,5 +1,5 @@
 package unwrittenfun.minecraft.immersiveintegration.tiles;
 
-import net.minecraft.tileentity.TileEntity;
+import blusunrize.immersiveengineering.common.blocks.metal.TileEntityMultiblockPart;
 
-public class TileIndustrialCokeOven extends TileEntity {}
+public class TileIndustrialCokeOven extends TileEntityMultiblockPart {}

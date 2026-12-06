@@ -128,7 +128,7 @@ public final class BlockMetaTransform {
             "connor135246.campfirebackport.common.blocks.BlockCampfire",
             "modernmarkings.blocks.MarkingWall",
             "flaxbeard.thaumicexploration.block.BlockThinkTank", "com.glodblock.github.common.block.BlockWalrus",
-            "extracells.block.BlockWalrus", "extracells.block.BlockHardMEDrive$", "extracells.block.BlockHardMEDrive",
+            "extracells.block.BlockWalrus", "extracells.block.BlockHardMEDrive",
             "extracells.block.BlockVibrationChamberFluid",
             "micdoodle8.mods.galacticraft.core.blocks.BlockT1TreasureChest", "micdoodle8.mods.galacticraft.planets.mars.blocks.BlockTier2TreasureChest",
             "micdoodle8.mods.galacticraft.planets.asteroids.blocks.BlockTier3TreasureChest", "mods.railcraft.common.blocks.tracks.BlockTrackElevator",

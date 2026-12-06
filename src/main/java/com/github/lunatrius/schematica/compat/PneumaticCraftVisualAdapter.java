@@ -1,7 +1,10 @@
 package com.github.lunatrius.schematica.compat;
 
 import java.lang.reflect.Array;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
@@ -45,6 +48,15 @@ final class PneumaticCraftVisualAdapter implements ISchematicVisualAdapter {
 
     @Override public void transformNBT(TileEntity tile, NBTTagCompound tag, char operation) {
         if (!Reflect.is(tile, PRESSURE_TUBE)) return;
+        Map<String, NBTBase> moved = new LinkedHashMap<>();
+        for (int side = 0; side < 6; side++) {
+            String key = "sideConnected" + side;
+            if (!tag.hasKey(key)) continue;
+            int target = SchematicTransform.direction(operation, ForgeDirection.getOrientation(side)).ordinal();
+            moved.put("sideConnected" + target, tag.getTag(key));
+            tag.removeTag(key);
+        }
+        for (Map.Entry<String, NBTBase> entry : moved.entrySet()) tag.setTag(entry.getKey(), entry.getValue());
         if (tag.hasKey("modules", 9)) {
             NBTTagList list = tag.getTagList("modules", 10);
             for (int i = 0; i < list.tagCount(); i++) {
@@ -67,6 +79,18 @@ final class PneumaticCraftVisualAdapter implements ISchematicVisualAdapter {
         Object modules = Reflect.get(tile, "modules");
         if (modules != null && modules.getClass().isArray() && Array.getLength(modules) == 6) {
             SchematicTransform.sides(operation, modules);
+            for (int side = 0; side < 6; side++) {
+                Object module = Array.get(modules, side);
+                if (module == null) continue;
+                ForgeDirection dir = ForgeDirection.getOrientation(side);
+                try {
+                    Reflect.call(module, "setDirection", new Class<?>[] {ForgeDirection.class}, dir);
+                } catch (NoSuchMethodException ignored) {
+                    try {
+                        Reflect.field(module.getClass(), "dir").set(module, dir);
+                    } catch (ReflectiveOperationException ignoredField) {}
+                }
+            }
         }
     }
 }

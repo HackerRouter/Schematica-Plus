@@ -61,6 +61,22 @@ final class CoFHVisualAdapter implements ISchematicVisualAdapter {
         if (neighbors != null && neighbors.getClass().isArray() && Array.getLength(neighbors) == 6) {
             SchematicTransform.sides(operation, neighbors);
         }
+        for (String fieldName : new String[] {"attachments", "covers"}) {
+            try {
+                Object items = Reflect.get(tile, fieldName);
+                if (items == null || !items.getClass().isArray() || Array.getLength(items) != 6) continue;
+                SchematicTransform.sides(operation, items);
+                for (int side = 0; side < 6; side++) {
+                    Object entry = Array.get(items, side);
+                    if (entry == null) continue;
+                    try {
+                        java.lang.reflect.Field sideField = Reflect.field(entry.getClass(), "side");
+                        if (sideField.getType() == byte.class) sideField.setByte(entry, (byte) side);
+                        else if (sideField.getType() == int.class) sideField.setInt(entry, side);
+                    } catch (ReflectiveOperationException ignoredSide) {}
+                }
+            } catch (NoSuchFieldException ignored) {}
+        }
         try {
             Reflect.call(tile, "recalcFacadeMask");
         } catch (NoSuchMethodException ignored) {}

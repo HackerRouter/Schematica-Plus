@@ -2,7 +2,11 @@ package com.github.lunatrius.schematica.compat;
 
 import java.lang.reflect.Field;
 
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagInt;
+import net.minecraft.nbt.NBTTagShort;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.common.util.ForgeDirection;
 
@@ -46,6 +50,18 @@ final class AdvSolarVisualAdapter implements ISchematicVisualAdapter {
             writeBoolean(tile, "isActive", active);
             writeBoolean(tile, "prevActiveState", active);
         }
+    }
+
+    @Override public boolean transformsNBT(TileEntity tile) { return true; }
+
+    @Override public void transformNBT(TileEntity tile, NBTTagCompound tag, char operation) {
+        NBTBase raw = tag.getTag("facing");
+        if (!(raw instanceof NBTBase.NBTPrimitive)) return;
+        int facing = ((NBTBase.NBTPrimitive) raw).func_150287_d();
+        if (facing < 0 || facing > 5) return;
+        int turned = SchematicTransform.direction(operation, ForgeDirection.getOrientation(facing)).ordinal();
+        tag.setTag("facing", raw instanceof NBTTagByte ? new NBTTagByte((byte) turned)
+            : raw instanceof NBTTagShort ? new NBTTagShort((short) turned) : new NBTTagInt(turned));
     }
 
     @Override public void transformPreview(TileEntity tile, char operation) throws Exception {

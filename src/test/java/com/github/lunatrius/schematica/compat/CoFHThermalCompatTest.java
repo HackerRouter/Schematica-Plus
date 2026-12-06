@@ -87,9 +87,19 @@ public class CoFHThermalCompatTest {
         assertEquals((byte) 1, tag.getByte("conTypes5"));
 
         duct.neighborTypes = new String[] {"NONE", "NONE", "MULTIBLOCK", "NONE", "OUTPUT", "NONE"};
+        duct.attachments = new Object[6];
+        duct.covers = new Object[6];
+        TileTDBase.DummySideItem servoItem = new TileTDBase.DummySideItem((byte) 2);
+        TileTDBase.DummySideItem coverItem = new TileTDBase.DummySideItem((byte) 4);
+        duct.attachments[2] = servoItem;
+        duct.covers[4] = coverItem;
         new CoFHVisualAdapter().transformPreview(duct, 'Y');
         assertEquals("MULTIBLOCK", duct.neighborTypes[5]);
         assertEquals("OUTPUT", duct.neighborTypes[2]);
+        assertSame(servoItem, duct.attachments[5]);
+        assertEquals((byte) 5, servoItem.side);
+        assertSame(coverItem, duct.covers[2]);
+        assertEquals((byte) 2, coverItem.side);
         assertTrue(duct.recalcCalled);
     }
 

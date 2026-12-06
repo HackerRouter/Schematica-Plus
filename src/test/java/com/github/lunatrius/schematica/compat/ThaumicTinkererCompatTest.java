@@ -37,6 +37,11 @@ public class ThaumicTinkererCompatTest {
             add.setAccessible(true);
             add.invoke(Block.blockRegistry, 4065, "test:tt_camo_stairs", new TestStairsBlock(), new BitSet());
         }
+        if (Block.getBlockFromName("test:tt_camo_plain") == null) {
+            Method add = Block.blockRegistry.getClass().getDeclaredMethod("add", int.class, String.class, Object.class, BitSet.class);
+            add.setAccessible(true);
+            add.invoke(Block.blockRegistry, 4066, "test:tt_camo_plain", new TestBaseBlock(), new BitSet());
+        }
     }
 
     @Test
@@ -53,6 +58,12 @@ public class ThaumicTinkererCompatTest {
 
         adapter.transformNBT(tile, tag, 'z');
         assertEquals(3, tag.getInteger("camoMeta"));
+
+        NBTTagCompound plain = new NBTTagCompound();
+        plain.setString("camo", "test:tt_camo_plain");
+        plain.setInteger("camoMeta", 5);
+        adapter.transformNBT(tile, plain, 'Y');
+        assertEquals(5, plain.getInteger("camoMeta"));
     }
 
     @Test

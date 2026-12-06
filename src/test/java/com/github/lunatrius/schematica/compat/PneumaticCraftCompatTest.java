@@ -50,15 +50,44 @@ public class PneumaticCraftCompatTest {
         assertEquals("gauge", source.modules[ForgeDirection.EAST.ordinal()]);
     }
 
+    public static final class DummyModule {
+        public ForgeDirection dir = ForgeDirection.NORTH;
+    }
+
+    public static final class PersistentPressureTube extends TileEntityPressureTube {
+        @Override
+        public void writeToNBT(NBTTagCompound tag) {
+            super.writeToNBT(tag);
+            for (int i = 0; i < 6; i++) {
+                if (sidesConnected[i]) tag.setBoolean("sideConnected" + i, true);
+            }
+        }
+
+        @Override
+        public void readFromNBT(NBTTagCompound tag) {
+            super.readFromNBT(tag);
+            for (int i = 0; i < 6; i++) {
+                sidesConnected[i] = tag.getBoolean("sideConnected" + i);
+            }
+        }
+    }
+
     @Test
     public void tubeConnectionsChamberWallLinksAndBlockRotation() {
-        TileFacingAdapter facing = new TileFacingAdapter();
-        TileEntityPressureTube tube = new TileEntityPressureTube();
+        TileEntityPressureTube tube = new PersistentPressureTube();
         NBTTagCompound tag = new NBTTagCompound();
         tag.setBoolean("sideConnected" + ForgeDirection.NORTH.ordinal(), true);
-        facing.transformNBT(tube, tag, 'Y');
+        VisualAdapters.transformNBT(tube, () -> tag, 'Y');
         assertFalse(tag.hasKey("sideConnected" + ForgeDirection.NORTH.ordinal()));
         assertTrue(tag.getBoolean("sideConnected" + ForgeDirection.EAST.ordinal()));
+
+        tube.sidesConnected[ForgeDirection.NORTH.ordinal()] = true;
+        DummyModule module = new DummyModule();
+        tube.modules[ForgeDirection.NORTH.ordinal()] = module;
+        VisualAdapters.transformPreview(tube, 'Y');
+        assertFalse(tube.sidesConnected[ForgeDirection.NORTH.ordinal()]);
+        assertTrue(tube.sidesConnected[ForgeDirection.EAST.ordinal()]);
+        assertEquals(ForgeDirection.EAST, module.dir);
 
         TileEntityPressureChamberWall wall = new TileEntityPressureChamberWall();
         NBTTagCompound wallTag = new NBTTagCompound();
