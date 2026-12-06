@@ -2,6 +2,8 @@ package com.github.lunatrius.schematica.client.gui.material;
 
 import java.util.Arrays;
 
+import com.rwtema.funkylocomotion.blocks.BlockMoving;
+import mrtjp.relocation.BlockMovingRow;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.entity.player.EntityPlayer;
@@ -72,5 +74,12 @@ public class MaterialCacheTest {
         model.setMultiplier(3);
         assertEquals(300, model.hudCount(stone));
         assertEquals(Arrays.asList(stone, dirt), model.missingOnly());
+    }
+
+    @Test public void ignoresTransientMovingBlocksInMaterials() {
+        MaterialCache cache = MaterialCache.INSTANCE;
+        cache.clear();
+        assertSame(MaterialCache.BuildItems.NONE, cache.items(null, 0, 0, 0, new BlockMoving(), 0, null));
+        assertSame(MaterialCache.BuildItems.NONE, cache.items(null, 0, 0, 0, new BlockMovingRow(), 0, null));
     }
 }

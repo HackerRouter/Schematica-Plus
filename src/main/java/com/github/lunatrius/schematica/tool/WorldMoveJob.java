@@ -55,6 +55,9 @@ public final class WorldMoveJob extends WorldEditTask {
             @Override public Cell read(int x, int y, int z) {
                 if (!world.blockExists(x, y, z)) throw new IllegalArgumentException("Move requires loaded source and target chunks");
                 Block block = world.getBlock(x, y, z); int meta = world.getBlockMetadata(x, y, z);
+                if (com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) {
+                    throw new IllegalArgumentException("Cannot move an active moving block at " + x + ", " + y + ", " + z);
+                }
                 TileEntity tile = world.getTileEntity(x, y, z);
                 if (block.hasTileEntity(meta) && tile == null) throw new IllegalArgumentException("Missing tile entity at " + x + ", " + y + ", " + z);
                 String fluid = LiquidLogged.fluid(world, x, y, z);

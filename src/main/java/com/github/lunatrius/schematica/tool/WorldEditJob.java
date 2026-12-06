@@ -251,7 +251,8 @@ public final class WorldEditJob extends WorldEditTask {
             || world.getBlockMetadata(wx, wy, wz) != targetMeta)) return null;
         if (kind == Kind.DELETE_PLACEMENT && !deletes(index, world, wx, wy, wz)) return null;
         Block block = kind == Kind.PASTE ? GameData.getBlockRegistry().getObjectById(blocks[index] & 0xffff) : replacement;
-        if (block == null || !pastes(block, world.isAirBlock(wx, wy, wz))) return null;
+        if (block == null || kind == Kind.PASTE && com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)
+            || !pastes(block, world.isAirBlock(wx, wy, wz))) return null;
         int meta = kind == Kind.PASTE ? metadata[index] & 0xffff : replacementMeta;
         if (world.blockExists(wx, wy, wz) && world.getBlock(wx, wy, wz) == block
             && world.getBlockMetadata(wx, wy, wz) == meta) return null;

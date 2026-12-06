@@ -137,7 +137,10 @@ public final class ContainerVerifier {
         main.addAll(hotbar);
         List<int[]> clicks = ContainerComparison.autofill(targets, main);
         try {
-            for (int[] click : clicks) mc.playerController.windowClick(gui.inventorySlots.windowId, click[0], click[1], 0, mc.thePlayer);
+            com.github.lunatrius.schematica.compat.InventoryClickCompat.click(() -> {
+                for (int[] click : clicks) mc.playerController.windowClick(gui.inventorySlots.windowId, click[0], click[1], 0, mc.thePlayer);
+                return Boolean.TRUE;
+            });
         } catch (RuntimeException error) {
             Reference.logger.warn("Container autofill stopped", error);
         } finally {
@@ -161,7 +164,10 @@ public final class ContainerVerifier {
                 if (!(slot.inventory instanceof InventoryPlayer) || !slot.isItemValid(held)) continue;
                 ItemStack stack = slot.getStack();
                 if (empty ? stack != null : stack == null || !ContainerComparison.stackable(held, stack) || stack.stackSize >= stack.getMaxStackSize()) continue;
-                mc.playerController.windowClick(gui.inventorySlots.windowId, slot.slotNumber, 0, 0, mc.thePlayer);
+                com.github.lunatrius.schematica.compat.InventoryClickCompat.click(() -> {
+                    mc.playerController.windowClick(gui.inventorySlots.windowId, slot.slotNumber, 0, 0, mc.thePlayer);
+                    return Boolean.TRUE;
+                });
             }
         }
     }

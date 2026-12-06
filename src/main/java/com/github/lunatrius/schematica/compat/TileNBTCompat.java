@@ -61,8 +61,10 @@ public final class TileNBTCompat {
     static void sanitizeSecurityCraftOwner(Class<?> type, NBTTagCompound tag, UUID player) {
         if (Reflect.type(type, "net.geforcemods.securitycraft.api.IOwnable") == null) return;
         String ownerUuid = tag.hasKey("ownerUUID", 8) ? tag.getString("ownerUUID") : "";
-        boolean foreign = !ownerUuid.isEmpty() && (player == null || !ownerUuid.equalsIgnoreCase(player.toString()));
-        if (!foreign) return;
+        String ownerName = tag.hasKey("owner", 8) ? tag.getString("owner") : "";
+        boolean foreignUuid = !ownerUuid.isEmpty() && (player == null || !ownerUuid.equalsIgnoreCase(player.toString()));
+        boolean legacyNameOnly = ownerUuid.isEmpty() && !ownerName.isEmpty() && !"owner".equals(ownerName);
+        if (!foreignUuid && !legacyNameOnly) return;
         if (player != null) {
             tag.setString("ownerUUID", player.toString());
             tag.removeTag("owner");
@@ -153,9 +155,11 @@ public final class TileNBTCompat {
 
     static void sanitizeCoFHSecurity(NBTTagCompound tag, UUID player, boolean tesseract) {
         String ownerUuid = tag.hasKey("OwnerUUID", 8) ? tag.getString("OwnerUUID") : "";
+        String ownerName = tag.hasKey("Owner", 8) ? tag.getString("Owner") : "";
         boolean foreignOwner = !ownerUuid.isEmpty() && (player == null || !ownerUuid.equalsIgnoreCase(player.toString()));
         boolean locked = tag.hasKey("Access", 1) && tag.getByte("Access") != 0;
-        if (!foreignOwner && !(player == null && locked)) return;
+        boolean legacyNameOnly = ownerUuid.isEmpty() && !ownerName.isEmpty() && !"[None]".equals(ownerName) && (locked || tesseract);
+        if (!foreignOwner && !legacyNameOnly && !(player == null && locked)) return;
         tag.setByte("Access", (byte) 0);
         tag.removeTag("OwnerUUID");
         tag.removeTag("Owner");

@@ -96,6 +96,8 @@ public final class EasyPlace {
         }
         Block block = schematic.getBlock(lx, ly, lz);
         int meta = schematic.getBlockMetadata(lx, ly, lz);
+        if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, meta)
+            || com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) return Result.FAIL;
         MultiBlockPlacement.Kind kind = MultiBlockPlacement.kind(block);
         if (kind != null) return multiBlock(player, world, schematic, lx, ly, lz, x, y, z, block, meta, kind);
         if (cached(x, y, z) || System.nanoTime() - lastPickTime < 1_000_000L * ConfigurationHandler.easyPlaceSwapInterval) return Result.FAIL;

@@ -200,9 +200,11 @@ public class SchematicPrinter {
     boolean breakWanted(World world, SchematicWorld schematic, int wx, int wy, int wz, boolean extra, boolean wrong, boolean wrongState) {
         if (!extra && !wrong && !wrongState) return false;
         Block real = world.getBlock(wx, wy, wz);
-        if (real.isAir(world, wx, wy, wz) || FluidPrinter.isFluid(real) || real.getBlockHardness(world, wx, wy, wz) < 0) return false;
+        if (real.isAir(world, wx, wy, wz) || FluidPrinter.isFluid(real) || real.getBlockHardness(world, wx, wy, wz) < 0
+            || com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(real)) return false;
         int x = wx - schematic.position.x, y = wy - schematic.position.y, z = wz - schematic.position.z;
         Block block = schematic.getBlock(x, y, z);
+        if (com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) return false;
         int meta = schematic.getBlockMetadata(x, y, z), realMeta = world.getBlockMetadata(wx, wy, wz);
         boolean wanted;
         if (block.isAir(schematic, x, y, z)) {
@@ -515,7 +517,8 @@ public class SchematicPrinter {
         }
         MultiBlockPlacement.Kind multi = MultiBlockPlacement.kind(block);
         if (multi != null && MultiBlockPlacement.secondary(metadata)) return false;
-        if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, metadata)) return false;
+        if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, metadata)
+            || com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) return false;
 
         ItemStack itemStack = BlockToItemStack.getItemStack(player, block, schematic, x, y, z);
         if (itemStack == null || itemStack.getItem() == null) {

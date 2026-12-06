@@ -34,6 +34,12 @@ public class SecurityCraftCompatTest {
         TileNBTCompat.sanitizeSecurityCraftOwner(TileEntityOwnable.class, cleared, null);
         assertFalse(cleared.hasKey("ownerUUID"));
         assertFalse(cleared.hasKey("owner"));
+
+        NBTTagCompound legacy = new NBTTagCompound();
+        legacy.setString("owner", "Alice");
+        TileNBTCompat.sanitizeSecurityCraftOwner(TileEntityOwnable.class, legacy, paster);
+        assertEquals(paster.toString(), legacy.getString("ownerUUID"));
+        assertFalse(legacy.hasKey("owner"));
     }
 
     @Test
@@ -43,7 +49,7 @@ public class SecurityCraftCompatTest {
         tag.setInteger("x", 10);
         tag.setInteger("y", 64);
         tag.setInteger("z", 20);
-        tag.setString("cameraLoc", "12 65 20 0");
+        tag.setString("cameraLoc", "12  65 20 0");
 
         CoordinateLinks.capture(frame, tag, 10, 64, 20);
         assertEquals("2 1 0 0", tag.getString("cameraLoc"));

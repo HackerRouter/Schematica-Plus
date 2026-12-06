@@ -133,5 +133,14 @@ public class CoFHThermalCompatTest {
         assertEquals((byte) 0, viaRegistry.getByte("Access"));
         assertFalse(viaRegistry.hasKey("OwnerUUID"));
         assertEquals(-1, viaRegistry.getInteger("Frequency"));
+
+        NBTTagCompound legacyLocked = new NBTTagCompound();
+        legacyLocked.setByte("Access", (byte) 2);
+        legacyLocked.setString("Owner", "Alice");
+        legacyLocked.setInteger("Frequency", 9);
+        TileNBTCompat.sanitizeCoFHSecurity(legacyLocked, other, true);
+        assertEquals((byte) 0, legacyLocked.getByte("Access"));
+        assertFalse(legacyLocked.hasKey("Owner"));
+        assertEquals(-1, legacyLocked.getInteger("Frequency"));
     }
 }

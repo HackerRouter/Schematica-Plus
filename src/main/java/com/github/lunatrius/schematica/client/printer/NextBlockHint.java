@@ -60,7 +60,8 @@ public final class NextBlockHint {
             int meta = placement.getBlockMetadata(lx, ly, lz), realMeta = world.getBlockMetadata(x, y, z);
             if (real == block && realMeta == meta || BlockGroups.tolerated(block, meta, real, realMeta) || !real.isReplaceable(world, x, y, z)) continue;
             if (MultiBlockPlacement.kind(block) != null && MultiBlockPlacement.secondary(meta)) continue;
-            if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, meta)) continue;
+            if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, meta)
+                || com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) continue;
             // not where the player stands
             if (Math.abs(x + 0.5 - player.posX) < 0.8 && Math.abs(z + 0.5 - player.posZ) < 0.8 && y >= Math.floor(feetY) && y <= Math.floor(feetY + 1.7)) continue;
             if (printer.getSolidSides(world, x, y, z).length == 0) continue;

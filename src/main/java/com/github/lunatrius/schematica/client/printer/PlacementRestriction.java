@@ -54,6 +54,8 @@ public final class PlacementRestriction {
         int lx = x - schematic.position.x, ly = y - schematic.position.y, lz = z - schematic.position.z;
         Block block = schematic.getSchematic().getBlock(lx, ly, lz);
         int meta = schematic.getSchematic().getBlockMetadata(lx, ly, lz);
+        if (com.github.lunatrius.schematica.compat.HBMVisualAdapter.isDummyFiller(block, meta)
+            || com.github.lunatrius.schematica.compat.TileNBTCompat.isTransientBlock(block)) return true;
         ItemStack required = BlockToItemStack.getItemStack(mc.thePlayer, block, schematic, lx, ly, lz);
         ItemStack replaced = MaterialReplacements.replacement(schematic, required);
         if (replaced != null && held.isItemEqual(replaced)) return false;

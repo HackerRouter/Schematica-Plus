@@ -471,7 +471,7 @@ public final class CoordinateLinks {
 
     private static void securityCameraLoc(NBTTagCompound tag, Mapping mapping, int dimension, int destination) {
         if (!tag.hasKey("cameraLoc", 8)) return;
-        String[] parts = tag.getString("cameraLoc").trim().split(" ");
+        String[] parts = tag.getString("cameraLoc").trim().split("\\s+");
         if (parts.length != 4) return;
         try {
             int cx = Integer.parseInt(parts[0]);
