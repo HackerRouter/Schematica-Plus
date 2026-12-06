@@ -198,4 +198,15 @@ public class SchematicFileOperationsTest {
         assertEquals(7, placement.get("layer").getAsInt());
         assertFalse(placement.has("sourceOnly"));
     }
+
+    @Test public void caseOnlyRenamePreservesContentWithoutConflict() throws IOException {
+        File root = temporary.newFolder();
+        byte[] bytes = {5, 6, 7, 8};
+        write(root, "house.schematic", bytes);
+        SchematicBrowserModel model = browser(root);
+        File renamed = model.rename(model.entries().get(0), "House.schematic");
+        assertEquals("House.schematic", renamed.toPath().toRealPath().getFileName().toString());
+        assertArrayEquals(bytes, Files.readAllBytes(renamed.toPath()));
+        assertEquals(1, root.list().length);
+    }
 }

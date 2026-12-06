@@ -30,6 +30,7 @@ import com.github.lunatrius.schematica.cloud.SharedPlacement;
 import com.github.lunatrius.schematica.handler.ConfigurationHandler;
 import com.github.lunatrius.schematica.handler.DownloadHandler;
 import com.github.lunatrius.schematica.handler.SelectionSaves;
+import com.github.lunatrius.schematica.handler.ServerClients;
 import com.github.lunatrius.schematica.handler.SharedPlacements;
 import com.github.lunatrius.schematica.reference.Names;
 import com.github.lunatrius.schematica.reference.Reference;
@@ -230,6 +231,10 @@ public class CommandSchematic extends CommandBase {
     private static void download(EntityPlayerMP player, String[] args) {
         if (args.length < 1) throw new WrongUsageException(Names.Command.Download.Message.USAGE);
         String name = String.join(" ", args);
+        if (!ServerClients.INSTANCE.isCompatible(player)) {
+            message(player, MessageType.ERROR, Names.Command.Download.Message.DOWNLOAD_FAILED, name);
+            return;
+        }
         File file = find(player, name, ConfigurationHandler.useSchematicplusFormat);
         if (file == null) {
             message(player, MessageType.ERROR, Names.Command.Download.Message.DOWNLOAD_FAILED, name);

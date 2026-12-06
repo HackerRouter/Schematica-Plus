@@ -238,9 +238,58 @@ public class CommandSchematicaPlusTest {
         updateCommand.processCommand(admin, new String[] {"set", "serverUpdateChannel", "stable"});
         assertEquals(UpdateManager.State.IDLE, manager.state());
         admin.messages.clear();
+        updateCommand.processCommand(admin, new String[] {"update", "status"});
+        assertEquals(1, admin.messages.size());
+        assertEquals("schematica.command.update.check_first", key(admin.messages.get(0)));
+        admin.messages.clear();
         updateCommand.processCommand(admin, new String[] {"update", "download"});
         assertEquals(1, admin.messages.size());
         assertEquals("schematica.command.update.check_first", key(admin.messages.get(0)));
+    }
+
+    @Test public void updateStopAbortsWithoutShutdownNoticeIfStagedFileWasRemoved() throws Exception {
+        File data = temporary.getRoot();
+        File modsDir = temporary.newFolder("mods_cmd_missing_stage");
+        File updatesDir = temporary.newFolder("updates_cmd_missing_stage");
+        File currentJar = new File(modsDir, "schematica_plus-1.0.0-beta.5.jar");
+        Files.write(currentJar.toPath(), new byte[] {1});
+        String json = "[{\"tag_name\":\"1.0.0\",\"name\":\"1.0.0\",\"body\":\"Release\",\"html_url\":\"https://example.invalid/r\","
+            + "\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"schematica_plus-1.0.0.jar\",\"size\":12,\"browser_download_url\":\"https://example.invalid/100.jar\"}]}]";
+        AtomicBoolean shutdownCalled = new AtomicBoolean(false);
+        SchematicaPlus.proxy = new CommonProxy() {
+            @Override public boolean dedicatedServer() { return true; }
+            @Override public File getDataDirectory() { return data; }
+            @Override public boolean isPlayerQuotaExceeded(EntityPlayer player) { return false; }
+            @Override public File getPlayerSchematicDirectory(EntityPlayer player, boolean privateDirectory) { return data; }
+        };
+
+        UpdateManager manager = UpdateManagerTestHelper.create(
+            new UpdateManager.Transport() {
+                @Override public String fetchReleasesJson() { return json; }
+                @Override public void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
+                    UpdateHttpClient.ProgressListener listener) throws IOException {
+                    Files.createDirectories(destination.toPath().getParent());
+                    Files.write(destination.toPath(), new byte[] {1, 2, 3});
+                }
+            },
+            currentJar,
+            updatesDir,
+            new AtomicReference<>(""),
+            shutdownCalled);
+        CommandSchematicaPlus updateCommand = new CommandSchematicaPlus(manager);
+        Sender admin = new Sender(4);
+
+        updateCommand.processCommand(admin, new String[] {"update", "check"});
+        waitUntil(() -> manager.state() == UpdateManager.State.UPDATE_AVAILABLE);
+        updateCommand.processCommand(admin, new String[] {"update", "download"});
+        waitUntil(() -> manager.state() == UpdateManager.State.READY_TO_APPLY);
+
+        Files.delete(new File(updatesDir, "schematica_plus-1.0.0.jar").toPath());
+        admin.messages.clear();
+        assertThrows(CommandException.class, () -> updateCommand.processCommand(admin, new String[] {"update", "stop"}));
+        assertFalse(shutdownCalled.get());
+        assertTrue(admin.messages.isEmpty());
+        assertEquals(UpdateManager.State.FAILED, manager.state());
     }
 
     private static void waitUntil(java.util.function.BooleanSupplier condition) throws InterruptedException {

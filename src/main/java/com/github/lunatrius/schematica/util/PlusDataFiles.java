@@ -13,7 +13,8 @@ public final class PlusDataFiles {
 
     public static File directory() {
         File config = ConfigurationHandler.configuration == null ? null : ConfigurationHandler.configuration.getConfigFile();
-        File base = config != null && config.getParentFile() != null ? config.getParentFile() : ConfigurationHandler.schematicDirectory;
+        File configParent = config == null ? null : config.getAbsoluteFile().getParentFile();
+        File base = configParent != null ? configParent : ConfigurationHandler.schematicDirectory;
         return new File(base, "schematica_plus");
     }
 

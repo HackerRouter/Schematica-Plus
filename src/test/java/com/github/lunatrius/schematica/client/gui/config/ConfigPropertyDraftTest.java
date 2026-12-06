@@ -89,4 +89,16 @@ public class ConfigPropertyDraftTest {
         draft.setFraction(Double.NaN);
         assertEquals("0", draft.text());
     }
+
+    @Test public void untouchedDraftPreservesExternalPropertyChanges() {
+        Property property = new Property("ignoredUpdateVersion", "", Property.Type.STRING);
+        ConfigPropertyDraft draft = new ConfigPropertyDraft(property);
+        property.set("1.0.0-beta.6");
+        assertFalse(draft.apply());
+        assertEquals("1.0.0-beta.6", property.getString());
+        draft.setText("1.0.0-beta.7");
+        assertTrue(draft.apply());
+        assertEquals("1.0.0-beta.7", property.getString());
+        assertFalse(draft.apply());
+    }
 }

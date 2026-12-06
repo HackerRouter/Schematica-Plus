@@ -9,8 +9,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -33,6 +36,7 @@ public class UpdateHttpClientTest {
     private HttpServer server;
     private byte[] validJarBytes;
     private String validSha256;
+    private CountDownLatch stalledRelease;
 
     @Before public void startServer() throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -44,7 +48,9 @@ public class UpdateHttpClientTest {
         validJarBytes = out.toByteArray();
         validSha256 = sha256(validJarBytes);
 
+        stalledRelease = new CountDownLatch(1);
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());
         server.createContext("/redirect", exchange -> {
             exchange.getResponseHeaders().add("Location", "/download");
             exchange.sendResponseHeaders(302, -1);
@@ -96,10 +102,22 @@ public class UpdateHttpClientTest {
                 body.write(html);
             }
         });
+        server.createContext("/stalled", exchange -> {
+            exchange.sendResponseHeaders(200, 1024);
+            try (OutputStream body = exchange.getResponseBody()) {
+                body.write(new byte[] {1, 2, 3, 4});
+                body.flush();
+                stalledRelease.await(10, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+                Thread.currentThread().interrupt();
+            } catch (IOException ignored) {
+            }
+        });
         server.start();
     }
 
     @After public void stopServer() {
+        if (stalledRelease != null) stalledRelease.countDown();
         if (server != null) server.stop(0);
     }
 
@@ -208,5 +226,39 @@ public class UpdateHttpClientTest {
         }
         assertFalse(destination.exists());
         assertFalse(new File(temporary.getRoot(), "oversize.jar.part").exists());
+    }
+
+    @Test public void abortDownloadUnblocksStalledSocketImmediately() throws Exception {
+        File destination = new File(temporary.getRoot(), "stalled.jar");
+        UpdateManager.ManifestWithFallbackTransport transport =
+            new UpdateManager.ManifestWithFallbackTransport(url("/missing"), url("/etag"));
+        UpdateRelease release = new UpdateRelease("1.0.0", com.github.lunatrius.schematica.util.ModVersion.parse("1.0.0"),
+            "1.0.0", "", "", "schematica_plus-1.0.0.jar", url("/stalled"), 1024L, null, false, "");
+        AtomicBoolean cancelled = new AtomicBoolean(false);
+        CountDownLatch receivedFirstChunk = new CountDownLatch(1);
+        CountDownLatch finished = new CountDownLatch(1);
+        AtomicReference<Throwable> thrown = new AtomicReference<>();
+
+        Thread worker = new Thread(() -> {
+            try {
+                transport.download(release, destination, cancelled, (done, total, verifying) -> {
+                    if (done > 0L) receivedFirstChunk.countDown();
+                });
+            } catch (Throwable error) {
+                thrown.set(error);
+            } finally {
+                finished.countDown();
+            }
+        });
+        worker.setDaemon(true);
+        worker.start();
+
+        assertTrue("Expected first chunk from stalled endpoint", receivedFirstChunk.await(5, TimeUnit.SECONDS));
+        cancelled.set(true);
+        transport.abortDownload();
+        assertTrue("Stalled download should abort promptly", finished.await(3, TimeUnit.SECONDS));
+        assertTrue(thrown.get() != null);
+        assertFalse(destination.exists());
+        assertFalse(new File(temporary.getRoot(), "stalled.jar.part").exists());
     }
 }

@@ -11,6 +11,8 @@ import com.github.lunatrius.schematica.util.ColorValue;
 public final class ConfigPropertyDraft {
     public final Property property;
     private final boolean color;
+    private String initialText;
+    private String[] initialValues;
     private String text;
     private String[] values;
     public boolean slider;
@@ -22,6 +24,8 @@ public final class ConfigPropertyDraft {
         this.color = color;
         text = property.getString();
         values = property.getStringList().clone();
+        initialText = text;
+        initialValues = values.clone();
     }
 
     public String text() { return text; }
@@ -90,11 +94,13 @@ public final class ConfigPropertyDraft {
     public boolean apply() {
         if (!valid()) return false;
         if (property.isList()) {
-            if (Arrays.equals(values, property.getStringList())) return false;
+            if (Arrays.equals(values, initialValues) || Arrays.equals(values, property.getStringList())) return false;
             property.set(values.clone());
+            initialValues = values.clone();
         } else {
-            if (sameValue(text, property.getString())) return false;
+            if (sameValue(text, initialText) || sameValue(text, property.getString())) return false;
             property.set(color ? ColorValue.format(ColorValue.parse(text)) : text);
+            initialText = property.getString();
         }
         return true;
     }

@@ -110,18 +110,35 @@ public final class UpdateApplicatorMain {
                 return 1;
             }
         }
-        try {
-            moveAtomically(tempTarget, targetJar);
-            if (!isSamePath(stagedJar, targetJar)) {
-                deleteQuietly(stagedJar);
+        long moveDeadline = Math.max(deadline, System.nanoTime() + 5000L * 1000000L);
+        IOException lastMoveError = null;
+        while (true) {
+            try {
+                moveAtomically(tempTarget, targetJar);
+                break;
+            } catch (IOException error) {
+                lastMoveError = error;
             }
-            writeLog(logFile, "Applied Schematica Plus update: removed " + oldJar.getFileName() + " and installed " + targetJar.getFileName());
-            return 0;
-        } catch (IOException error) {
-            deleteQuietly(tempTarget);
-            writeLog(logFile, "Failed to move staged update into mods directory: " + error.getMessage());
-            return 1;
+            if (System.nanoTime() >= moveDeadline) {
+                deleteQuietly(tempTarget);
+                String reason = lastMoveError == null ? "unknown error" : lastMoveError.getMessage();
+                writeLog(logFile, "Failed to move staged update into mods directory: " + reason);
+                return 1;
+            }
+            try {
+                Thread.sleep(POLL_INTERVAL_MS);
+            } catch (InterruptedException interrupted) {
+                deleteQuietly(tempTarget);
+                Thread.currentThread().interrupt();
+                writeLog(logFile, "Interrupted while moving staged update into mods directory: " + targetJar);
+                return 1;
+            }
         }
+        if (!isSamePath(stagedJar, targetJar)) {
+            deleteQuietly(stagedJar);
+        }
+        writeLog(logFile, "Applied Schematica Plus update: removed " + oldJar.getFileName() + " and installed " + targetJar.getFileName());
+        return 0;
     }
 
     private static void moveAtomically(Path source, Path target) throws IOException {

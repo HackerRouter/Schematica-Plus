@@ -3,30 +3,26 @@ package com.github.lunatrius.schematica.client.util;
 import java.util.Locale;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.World;
 
 import cpw.mods.fml.common.FMLCommonHandler;
 
 public class WorldServerName {
 
-    /**
-     * Gets the world name if in singleplayer, or the name in server list when in multiplayer
-     * 
-     * @param mc {@link Minecraft}
-     * @return {@link String} world name or server name
-     */
     public static String worldServerName(Minecraft mc, World world) {
-        String WorldOrServerName;
+        String worldOrServerName;
         if (mc.isSingleplayer()) {
-            WorldOrServerName = FMLCommonHandler.instance()
-                .getMinecraftServerInstance()
-                .getFolderName();
-            WorldOrServerName = "save:" + WorldOrServerName;
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+            String folder = server == null || server.getFolderName() == null ? "unknown" : server.getFolderName();
+            worldOrServerName = "save:" + folder;
         } else {
-            // Gets the server data, only works if you're playing on a server. if you're using direct connect the name
-            // will be "Minecraft Server". Crashes if singleplayer
-            WorldOrServerName = "server:" + mc.func_147104_D().serverIP.toLowerCase(Locale.ROOT);
+            ServerData data = mc.func_147104_D();
+            String ip = data == null || data.serverIP == null || data.serverIP.trim().isEmpty()
+                ? "unknown" : data.serverIP.toLowerCase(Locale.ROOT);
+            worldOrServerName = "server:" + ip;
         }
-        return WorldOrServerName + "|dimension:" + (world == null ? 0 : world.provider.dimensionId);
+        return worldOrServerName + "|dimension:" + (world == null ? 0 : world.provider.dimensionId);
     }
 }

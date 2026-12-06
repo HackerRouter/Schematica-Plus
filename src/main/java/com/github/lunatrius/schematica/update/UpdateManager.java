@@ -2,8 +2,10 @@ package com.github.lunatrius.schematica.update;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.HttpURLConnection;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -27,6 +29,7 @@ public final class UpdateManager {
         String fetchReleasesJson() throws IOException;
         void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
             UpdateHttpClient.ProgressListener listener) throws IOException;
+        default void abortDownload() {}
     }
 
     public interface ApplicatorStarter {
@@ -48,6 +51,7 @@ public final class UpdateManager {
     static final class ManifestWithFallbackTransport implements Transport {
         private final String manifestUrl;
         private final String apiUrl;
+        private final AtomicReference<HttpURLConnection> activeConnection = new AtomicReference<>();
         private String manifestEtag;
         private String manifestBody;
         private String apiEtag;
@@ -87,7 +91,15 @@ public final class UpdateManager {
         public void download(UpdateRelease release, File destination, AtomicBoolean cancelled,
             UpdateHttpClient.ProgressListener listener) throws IOException {
             UpdateHttpClient.downloadVerifiedJar(release.downloadUrl, destination, release.assetSize,
-                release.sha256, cancelled, listener);
+                release.sha256, cancelled, activeConnection, listener);
+        }
+
+        @Override
+        public void abortDownload() {
+            HttpURLConnection connection = activeConnection.getAndSet(null);
+            if (connection != null) {
+                connection.disconnect();
+            }
         }
     }
 
@@ -106,6 +118,7 @@ public final class UpdateManager {
     private final AtomicBoolean shutdownHookRegistered = new AtomicBoolean(false);
     private final AtomicBoolean downloadCancelled = new AtomicBoolean(false);
     private final AtomicBoolean applicatorLaunched = new AtomicBoolean(false);
+    private volatile Thread downloadThread;
 
     private State state = State.IDLE;
     private UpdateRelease availableRelease;
@@ -269,7 +282,15 @@ public final class UpdateManager {
             state = State.DOWNLOADING;
         }
         Thread thread = new Thread(() -> {
-            runDownload(release, currentJar, targetJar, destination);
+            downloadThread = Thread.currentThread();
+            try {
+                runDownload(release, currentJar, targetJar, destination);
+            } finally {
+                if (downloadThread == Thread.currentThread()) {
+                    downloadThread = null;
+                }
+                Thread.interrupted();
+            }
             if (onFinished != null) onFinished.run();
         }, "Schematica Plus update download");
         thread.setDaemon(true);
@@ -330,6 +351,11 @@ public final class UpdateManager {
 
     public void cancelDownload() {
         downloadCancelled.set(true);
+        transport.abortDownload();
+        Thread active = downloadThread;
+        if (active != null) {
+            active.interrupt();
+        }
     }
 
     public void dismissForSession() {
@@ -354,15 +380,20 @@ public final class UpdateManager {
         }
     }
 
-    public void applyNowAndShutdown() {
+    public boolean verifyStagedReady() {
         synchronized (lock) {
-            if (state != State.READY_TO_APPLY) return;
+            if (state != State.READY_TO_APPLY) return false;
             if (stagedFile == null || !stagedFile.isFile()) {
                 errorMessage = "Staged update file is missing.";
                 state = State.FAILED;
-                return;
+                return false;
             }
+            return true;
         }
+    }
+
+    public void applyNowAndShutdown() {
+        if (!verifyStagedReady()) return;
         registerShutdownHookIfNeeded();
         shutdownAction.run();
     }

@@ -142,20 +142,53 @@ public final class SchematicBrowserModel {
         Path source = currentFile(entry);
         Path target = destination(source, name);
         if (source.equals(target) && entry.name().equals(name)) return source.toFile();
-        requireAbsent(target);
+        boolean caseOnlyRename = !entry.name().equals(name) && isSameExistingFile(source, target);
+        if (!caseOnlyRename) requireAbsent(target);
         SchematicSourceIndex update = SchematicSourceIndex.prepare(sessionIndex.get(), root.toFile(), source.toFile(), target.toFile());
-        Files.move(source, target);
+        moveForRename(source, target, caseOnlyRename);
         try {
             update.save();
         } catch (IOException e) {
             try {
-                Files.move(target, source);
+                moveForRename(target, source, caseOnlyRename);
             } catch (IOException rollback) {
                 e.addSuppressed(rollback);
             }
             throw e;
         }
         return target.toFile();
+    }
+
+    private static boolean isSameExistingFile(Path source, Path target) {
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return false;
+        try {
+            return Files.isSameFile(source, target);
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private static void moveForRename(Path source, Path target, boolean caseOnlyRename) throws IOException {
+        if (!caseOnlyRename) {
+            Files.move(source, target);
+            return;
+        }
+        Path temporary = Files.createTempFile(source.getParent(), ".schematica-rename-", ".tmp");
+        try {
+            Files.move(source, temporary, StandardCopyOption.REPLACE_EXISTING);
+            try {
+                Files.move(temporary, target);
+            } catch (IOException error) {
+                try {
+                    Files.move(temporary, source);
+                } catch (IOException rollback) {
+                    error.addSuppressed(rollback);
+                }
+                throw error;
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     public File copy(Entry entry, String name) throws IOException {

@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.zip.ZipFile;
 import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
@@ -57,7 +58,7 @@ public final class UpdateHttpClient {
     }
 
     public static CachedResponse fetchTextCached(String url, String accept, String cachedEtag, String cachedBody) throws IOException {
-        HttpURLConnection connection = openFollowingRedirects(url, accept, cachedEtag, API_READ_TIMEOUT_MS);
+        HttpURLConnection connection = openFollowingRedirects(url, accept, cachedEtag, API_READ_TIMEOUT_MS, null, null);
         try {
             int code = connection.getResponseCode();
             String responseEtag = connection.getHeaderField("ETag");
@@ -117,10 +118,19 @@ public final class UpdateHttpClient {
 
     public static void downloadVerifiedJar(String url, File destination, long expectedSize, String expectedSha256,
         AtomicBoolean cancelled, ProgressListener listener) throws IOException {
+        downloadVerifiedJar(url, destination, expectedSize, expectedSha256, cancelled, null, listener);
+    }
+
+    static void downloadVerifiedJar(String url, File destination, long expectedSize, String expectedSha256,
+        AtomicBoolean cancelled, AtomicReference<HttpURLConnection> activeConnection, ProgressListener listener) throws IOException {
+        if (cancelled != null && cancelled.get()) {
+            throw new CancellationException("Update download cancelled");
+        }
         File parent = destination.getAbsoluteFile().getParentFile();
         if (parent != null) Files.createDirectories(parent.toPath());
         File partFile = new File(parent, destination.getName() + ".part");
-        HttpURLConnection connection = openFollowingRedirects(url, "application/octet-stream", null, DOWNLOAD_READ_TIMEOUT_MS);
+        HttpURLConnection connection = openFollowingRedirects(url, "application/octet-stream", null,
+            DOWNLOAD_READ_TIMEOUT_MS, cancelled, activeConnection);
         try {
             int code = connection.getResponseCode();
             if (code < 200 || code >= 300) {
@@ -168,12 +178,7 @@ public final class UpdateHttpClient {
                 }
             }
             verifyZipArchive(partFile);
-            try {
-                Files.move(partFile.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
-                    StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException unsupported) {
-                Files.move(partFile.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            }
+            moveWithRetry(partFile, destination, cancelled);
         } catch (IOException | RuntimeException error) {
             try {
                 Files.deleteIfExists(partFile.toPath());
@@ -181,17 +186,52 @@ public final class UpdateHttpClient {
             }
             throw error;
         } finally {
+            if (activeConnection != null) {
+                activeConnection.compareAndSet(connection, null);
+            }
             connection.disconnect();
         }
     }
 
+    private static void moveWithRetry(File source, File destination, AtomicBoolean cancelled) throws IOException {
+        IOException lastError = null;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            if (cancelled != null && cancelled.get()) {
+                throw new CancellationException("Update download cancelled");
+            }
+            try {
+                try {
+                    Files.move(source.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException unsupported) {
+                    Files.move(source.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+                return;
+            } catch (IOException error) {
+                lastError = error;
+                if (attempt < 4) {
+                    try {
+                        Thread.sleep(100L);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new CancellationException("Update download cancelled");
+                    }
+                }
+            }
+        }
+        throw lastError;
+    }
+
     private static HttpURLConnection openFollowingRedirects(String initialUrl, String accept, String ifNoneMatch,
-        int readTimeoutMs) throws IOException {
+        int readTimeoutMs, AtomicBoolean cancelled, AtomicReference<HttpURLConnection> activeConnection) throws IOException {
         URL current = new URL(initialUrl);
         String initialProtocol = current.getProtocol().toLowerCase(Locale.ROOT);
         boolean startedHttps = "https".equals(initialProtocol);
         String initialHost = current.getHost();
         for (int hops = 0; hops <= MAX_REDIRECTS; hops++) {
+            if (cancelled != null && cancelled.get()) {
+                throw new CancellationException("Update download cancelled");
+            }
             String protocol = current.getProtocol().toLowerCase(Locale.ROOT);
             if (!"https".equals(protocol) && !"http".equals(protocol)) {
                 throw new IOException("Unsupported URL protocol: " + protocol);
@@ -200,6 +240,14 @@ public final class UpdateHttpClient {
                 throw new IOException("Refusing insecure redirect from HTTPS to " + protocol);
             }
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
+            if (activeConnection != null) {
+                activeConnection.set(connection);
+                if (cancelled != null && cancelled.get()) {
+                    activeConnection.compareAndSet(connection, null);
+                    connection.disconnect();
+                    throw new CancellationException("Update download cancelled");
+                }
+            }
             if (connection instanceof HttpsURLConnection && TLS_SOCKET_FACTORY != null) {
                 ((HttpsURLConnection) connection).setSSLSocketFactory(TLS_SOCKET_FACTORY);
             }
@@ -212,9 +260,21 @@ public final class UpdateHttpClient {
             if (sameHost && ifNoneMatch != null && !ifNoneMatch.trim().isEmpty()) {
                 connection.setRequestProperty("If-None-Match", ifNoneMatch);
             }
-            int code = connection.getResponseCode();
+            int code;
+            try {
+                code = connection.getResponseCode();
+            } catch (IOException | RuntimeException error) {
+                if (activeConnection != null) {
+                    activeConnection.compareAndSet(connection, null);
+                }
+                connection.disconnect();
+                throw error;
+            }
             if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
                 String location = connection.getHeaderField("Location");
+                if (activeConnection != null) {
+                    activeConnection.compareAndSet(connection, null);
+                }
                 connection.disconnect();
                 if (location == null || location.trim().isEmpty()) {
                     throw new IOException("Redirect response missing Location header");
@@ -254,7 +314,7 @@ public final class UpdateHttpClient {
 
     private static SSLSocketFactory createTlsSocketFactory() {
         try {
-            for (String protocol : SSLContext.getDefault().getSupportedSSLParameters().getProtocols()) {
+            for (String protocol : SSLContext.getDefault().getDefaultSSLParameters().getProtocols()) {
                 if ("TLSv1.3".equals(protocol)) return null;
             }
             SSLContext context = SSLContext.getInstance("TLSv1.2");

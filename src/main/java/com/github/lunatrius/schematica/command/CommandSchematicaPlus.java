@@ -289,11 +289,14 @@ public class CommandSchematicaPlus extends CommandBase {
             sendUpdateStatus(sender);
             return;
         }
-        sender.addChatMessage(new ChatComponentTranslation(UPDATE_PREFIX + "checking"));
-        updates.checkForUpdates(true, () -> PlayerHandler.INSTANCE.runOnServerThread(() -> {
+        if (!updates.checkForUpdates(true, () -> PlayerHandler.INSTANCE.runOnServerThread(() -> {
             if (!isSenderOnline(sender)) return;
             sendUpdateStatus(sender);
-        }));
+        }))) {
+            sendUpdateStatus(sender);
+            return;
+        }
+        sender.addChatMessage(new ChatComponentTranslation(UPDATE_PREFIX + "checking"));
     }
 
     private void updateDownload(ICommandSender sender) {
@@ -329,6 +332,8 @@ public class CommandSchematicaPlus extends CommandBase {
             if (updates.state() == UpdateManager.State.FAILED) {
                 sender.addChatMessage(new ChatComponentTranslation(UPDATE_PREFIX + "failed",
                     updates.errorMessage() == null ? "Unknown error" : updates.errorMessage()));
+            } else {
+                sendUpdateStatus(sender);
             }
             return;
         }
@@ -348,7 +353,7 @@ public class CommandSchematicaPlus extends CommandBase {
 
     private void updateStop(ICommandSender sender) {
         requireServerSelfUpdatePermission(sender);
-        if (updates.state() != UpdateManager.State.READY_TO_APPLY) {
+        if (!updates.verifyStagedReady()) {
             throw new CommandException(UPDATE_PREFIX + "error.not_ready");
         }
         UpdateRelease release = updates.availableRelease();
@@ -357,7 +362,7 @@ public class CommandSchematicaPlus extends CommandBase {
         IChatComponent notice = new ChatComponentTranslation(UPDATE_PREFIX + "stopping", tag);
         sender.addChatMessage(notice);
         MinecraftServer server = MinecraftServer.getServer();
-        if (server != null) {
+        if (server != null && server.getConfigurationManager() != null) {
             for (Object candidate : server.getConfigurationManager().playerEntityList) {
                 EntityPlayerMP player = (EntityPlayerMP) candidate;
                 if (player != sender) player.addChatMessage(notice);
@@ -421,7 +426,13 @@ public class CommandSchematicaPlus extends CommandBase {
                 sender.addChatMessage(new ChatComponentTranslation(UPDATE_PREFIX + "failed",
                     updates.errorMessage() == null ? "Unknown error" : updates.errorMessage()));
                 return;
-            case IDLE:
+            case IDLE: {
+                IChatComponent idleLine = new ChatComponentTranslation(UPDATE_PREFIX + "check_first");
+                idleLine.appendText(" ").appendSibling(actionLink(UPDATE_PREFIX + "action.check",
+                    "/" + NAME + " update check", EnumChatFormatting.AQUA));
+                sender.addChatMessage(idleLine);
+                return;
+            }
             case UP_TO_DATE:
             default:
                 break;
@@ -456,7 +467,8 @@ public class CommandSchematicaPlus extends CommandBase {
     private static boolean isSenderOnline(ICommandSender sender) {
         if (!(sender instanceof EntityPlayerMP)) return true;
         MinecraftServer server = MinecraftServer.getServer();
-        return server != null && server.getConfigurationManager().playerEntityList.contains(sender);
+        return server != null && server.getConfigurationManager() != null
+            && server.getConfigurationManager().playerEntityList.contains(sender);
     }
 
     @Override

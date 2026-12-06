@@ -4,6 +4,7 @@ package com.github.lunatrius.schematica.client.projects;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
@@ -92,7 +93,13 @@ public final class SchematicProject {
         File next = new File(directory, value + ".json");
         if (next.exists()) return new String[] {"litematica.error.schematic_projects.failed_to_rename_project_file_exists", value};
         try {
-            if (projectFile.exists()) Files.move(projectFile.toPath(), next.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            if (projectFile.exists()) {
+                try {
+                    Files.move(projectFile.toPath(), next.toPath(), StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException unsupported) {
+                    Files.move(projectFile.toPath(), next.toPath());
+                }
+            }
         } catch (IOException | RuntimeException e) {
             return new String[] {"litematica.error.schematic_projects.failed_to_rename_project_file_exception", next.getAbsolutePath()};
         }

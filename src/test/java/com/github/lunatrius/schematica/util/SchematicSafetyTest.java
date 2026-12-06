@@ -89,4 +89,10 @@ public class SchematicSafetyTest {
         assertTrue(FileUtils.contains(root, directory));
         assertFalse(FileUtils.contains(root, root));
     }
+
+    @Test public void writeUtf8AtomicallyCreatesMissingParentDirectories() throws IOException {
+        File nested = new File(new File(temporary.getRoot(), "fresh_dir/sub"), "state.json");
+        FileUtils.writeUtf8Atomically(nested, "{\"ok\":true}");
+        assertEquals("{\"ok\":true}", new String(Files.readAllBytes(nested.toPath()), java.nio.charset.StandardCharsets.UTF_8));
+    }
 }

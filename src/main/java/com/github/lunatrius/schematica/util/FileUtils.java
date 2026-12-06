@@ -15,7 +15,11 @@ public class FileUtils {
 
     public static void writeUtf8Atomically(File file, String text) throws IOException {
         Path target = file.toPath().toAbsolutePath();
-        Path temporary = Files.createTempFile(target.getParent(), ".schematica-", ".tmp");
+        Path parent = target.getParent();
+        if (parent != null) {
+            Files.createDirectories(parent);
+        }
+        Path temporary = Files.createTempFile(parent, ".schematica-", ".tmp");
         try {
             Files.write(temporary, text.getBytes(StandardCharsets.UTF_8));
             try {

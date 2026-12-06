@@ -120,6 +120,7 @@ public class DownloadHandler {
     public synchronized void start(EntityPlayerMP player, SchematicTransfer transfer) { transferMap.put(player, transfer); }
 
     public synchronized void read(EntityPlayerMP player, File file) {
+        if (!ServerClients.INSTANCE.isCompatible(player)) return;
         reading.put(player, new Read(file.getName(), reader.submit(() -> new Loaded(SchematicFileSnapshot.read(file)))));
     }
 
