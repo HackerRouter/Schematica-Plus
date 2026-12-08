@@ -72,6 +72,43 @@ public class UpdateApplicatorTest {
         assertFalse(targetJar.exists());
     }
 
+    @Test public void keepsOldJarWhenNewJarCannotBeInstalled() throws Exception {
+        File modsDir = temporary.newFolder("mods");
+        File updatesDir = temporary.newFolder("updates");
+        File oldJar = new File(modsDir, "schematica_plus-1.0.0-beta.5.jar");
+        File stagedJar = new File(updatesDir, "schematica_plus-1.0.0-beta.6.jar");
+        File targetJar = new File(modsDir, "schematica_plus-1.0.0-beta.6.jar");
+        File logFile = new File(updatesDir, "last_update.log");
+        writeValidJar(oldJar, "old");
+        writeValidJar(stagedJar, "new");
+        assertTrue(targetJar.mkdir());
+        Files.write(new File(targetJar, "blocker").toPath(), new byte[] {1});
+
+        int exit = UpdateApplicatorMain.apply(oldJar.toPath(), stagedJar.toPath(), targetJar.toPath(), logFile.toPath(), 1000L);
+        assertEquals(1, exit);
+        assertTrue(oldJar.isFile());
+        assertTrue(stagedJar.isFile());
+        File[] leftovers = modsDir.listFiles((dir, name) -> name.endsWith(".tmp"));
+        assertNotNull(leftovers);
+        assertEquals(0, leftovers.length);
+    }
+
+    @Test public void replacesJarInPlaceWhenTargetMatchesOldJar() throws Exception {
+        File modsDir = temporary.newFolder("mods");
+        File updatesDir = temporary.newFolder("updates");
+        File oldJar = new File(modsDir, "schematica_plus.jar");
+        File stagedJar = new File(updatesDir, "schematica_plus-1.0.0-beta.6.jar");
+        File logFile = new File(updatesDir, "last_update.log");
+        writeValidJar(oldJar, "old");
+        writeValidJar(stagedJar, "new-in-place");
+        byte[] expectedBytes = Files.readAllBytes(stagedJar.toPath());
+
+        int exit = UpdateApplicatorMain.apply(oldJar.toPath(), stagedJar.toPath(), oldJar.toPath(), logFile.toPath(), 1000L);
+        assertEquals(0, exit);
+        assertArrayEquals(expectedBytes, Files.readAllBytes(oldJar.toPath()));
+        assertFalse(stagedJar.exists());
+    }
+
     @Test public void cleansOnlyStaleHelperAndPartFiles() throws Exception {
         File updatesDir = temporary.newFolder("updates");
         File helper = new File(updatesDir, "applicator-12345.jar");

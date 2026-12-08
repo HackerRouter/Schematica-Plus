@@ -87,51 +87,35 @@ public final class UpdateApplicatorMain {
             return 1;
         }
         long deadline = System.nanoTime() + timeoutMs * 1000000L;
-        IOException lastDeleteError = null;
-        while (true) {
-            try {
-                Files.deleteIfExists(oldJar);
-                if (!Files.exists(oldJar)) break;
-            } catch (IOException error) {
-                lastDeleteError = error;
-            }
-            if (System.nanoTime() >= deadline) {
-                deleteQuietly(tempTarget);
-                String reason = lastDeleteError == null ? "file still exists" : lastDeleteError.getMessage();
-                writeLog(logFile, "Timed out waiting to delete old mod JAR (" + oldJar + "): " + reason);
-                return 1;
-            }
-            try {
-                Thread.sleep(POLL_INTERVAL_MS);
-            } catch (InterruptedException interrupted) {
-                deleteQuietly(tempTarget);
-                Thread.currentThread().interrupt();
-                writeLog(logFile, "Interrupted while waiting to delete old mod JAR: " + oldJar);
-                return 1;
-            }
+        boolean replacesInPlace = isSamePath(oldJar, targetJar);
+        long moveDeadline = replacesInPlace ? Math.max(deadline, System.nanoTime() + 5000L * 1000000L)
+            : System.nanoTime() + Math.min(timeoutMs, 5000L) * 1000000L;
+        String moveFailure = moveWithRetry(tempTarget, targetJar, moveDeadline);
+        if (moveFailure != null) {
+            deleteQuietly(tempTarget);
+            writeLog(logFile, "Failed to move staged update into mods directory: " + moveFailure);
+            return 1;
         }
-        long moveDeadline = Math.max(deadline, System.nanoTime() + 5000L * 1000000L);
-        IOException lastMoveError = null;
-        while (true) {
-            try {
-                moveAtomically(tempTarget, targetJar);
-                break;
-            } catch (IOException error) {
-                lastMoveError = error;
-            }
-            if (System.nanoTime() >= moveDeadline) {
-                deleteQuietly(tempTarget);
-                String reason = lastMoveError == null ? "unknown error" : lastMoveError.getMessage();
-                writeLog(logFile, "Failed to move staged update into mods directory: " + reason);
-                return 1;
-            }
-            try {
-                Thread.sleep(POLL_INTERVAL_MS);
-            } catch (InterruptedException interrupted) {
-                deleteQuietly(tempTarget);
-                Thread.currentThread().interrupt();
-                writeLog(logFile, "Interrupted while moving staged update into mods directory: " + targetJar);
-                return 1;
+        if (!replacesInPlace) {
+            IOException lastDeleteError = null;
+            while (true) {
+                try {
+                    Files.deleteIfExists(oldJar);
+                    if (!Files.exists(oldJar)) break;
+                } catch (IOException error) {
+                    lastDeleteError = error;
+                }
+                if (System.nanoTime() >= deadline || Thread.currentThread().isInterrupted()) {
+                    deleteQuietly(targetJar);
+                    String reason = lastDeleteError == null ? "file still exists" : lastDeleteError.getMessage();
+                    writeLog(logFile, "Timed out waiting to delete old mod JAR (" + oldJar + "); kept the old version: " + reason);
+                    return 1;
+                }
+                try {
+                    Thread.sleep(POLL_INTERVAL_MS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
             }
         }
         if (!isSamePath(stagedJar, targetJar)) {
@@ -139,6 +123,27 @@ public final class UpdateApplicatorMain {
         }
         writeLog(logFile, "Applied Schematica Plus update: removed " + oldJar.getFileName() + " and installed " + targetJar.getFileName());
         return 0;
+    }
+
+    private static String moveWithRetry(Path source, Path target, long deadline) {
+        IOException lastError = null;
+        while (true) {
+            try {
+                moveAtomically(source, target);
+                return null;
+            } catch (IOException error) {
+                lastError = error;
+            }
+            if (System.nanoTime() >= deadline) {
+                return lastError.getMessage() == null ? lastError.getClass().getSimpleName() : lastError.getMessage();
+            }
+            try {
+                Thread.sleep(POLL_INTERVAL_MS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                return "interrupted";
+            }
+        }
     }
 
     private static void moveAtomically(Path source, Path target) throws IOException {

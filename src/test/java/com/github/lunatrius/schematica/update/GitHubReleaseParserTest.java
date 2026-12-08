@@ -115,6 +115,39 @@ public class GitHubReleaseParserTest {
         assertEquals(SHA_BETA5, release.sha256);
     }
 
+    @Test public void filtersReleasesByMinecraftVersion() {
+        String json = "[" + mcRelease("1.0.0", "\"mc_versions\":[\"1.7.10\"]") + ","
+            + mcRelease("2.0.0", "\"mc_versions\":[\"1.12.2\"]") + ","
+            + mcRelease("1.5.0", "\"mc_version\":\"1.12.2\"") + "]";
+        UpdateRelease release = GitHubReleaseParser.findLatestUpdate(json, "0.9.0", "stable", "1.7.10");
+        assertNotNull(release);
+        assertEquals("1.0.0", release.tag);
+        assertEquals("2.0.0", GitHubReleaseParser.findLatestUpdate(json, "0.9.0", "stable", "1.12.2").tag);
+        assertNull(GitHubReleaseParser.findLatestUpdate(json, "0.9.0", "stable", "1.20.1"));
+    }
+
+    @Test public void releasesWithoutMinecraftVersionStayEligible() {
+        String json = "[" + mcRelease("1.1.0", null) + "," + mcRelease("1.2.0", "\"mc_versions\":[]") + "]";
+        assertEquals("1.2.0", GitHubReleaseParser.findLatestUpdate(json, "1.0.0", "stable", "1.7.10").tag);
+    }
+
+    @Test public void prefersAssetNamedAfterReleaseTag() {
+        String json = "[{\"tag_name\":\"1.1.0\",\"draft\":false,\"prerelease\":false,\"assets\":["
+            + "{\"name\":\"schematica_plus-1.1.0-preshadow.jar\",\"size\":10,\"browser_download_url\":\"https://example.invalid/pre.jar\"},"
+            + "{\"name\":\"schematica_plus-1.1.0.jar\",\"size\":20,\"browser_download_url\":\"https://example.invalid/main.jar\"}]}]";
+        UpdateRelease release = GitHubReleaseParser.findLatestUpdate(json, "1.0.0", "stable", "1.7.10");
+        assertNotNull(release);
+        assertEquals("schematica_plus-1.1.0.jar", release.assetName);
+        assertEquals("https://example.invalid/main.jar", release.downloadUrl);
+    }
+
+    private static String mcRelease(String tag, String mcField) {
+        return "{\"tag_name\":\"" + tag + "\",\"draft\":false,\"prerelease\":false,"
+            + (mcField == null ? "" : mcField + ",")
+            + "\"assets\":[{\"name\":\"schematica_plus-" + tag + ".jar\",\"size\":10,"
+            + "\"browser_download_url\":\"https://example.invalid/" + tag + ".jar\"}]}";
+    }
+
     @Test public void rejectsNonHttpsDownloadUrlsAndInvalidPayloads() {
         String insecure = "[{\"tag_name\":\"1.0.0\",\"draft\":false,\"prerelease\":false,"
             + "\"assets\":[{\"name\":\"schematica_plus-1.0.0.jar\",\"size\":10,\"browser_download_url\":\"http://example.invalid/100.jar\"}]}]";

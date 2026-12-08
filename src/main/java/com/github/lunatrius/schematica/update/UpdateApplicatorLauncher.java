@@ -182,6 +182,6 @@ public final class UpdateApplicatorLauncher {
 
     private static boolean isWindows() {
         String os = System.getProperty("os.name", "");
-        return os.toLowerCase(Locale.ROOT).contains("win");
+        return os.toLowerCase(Locale.ROOT).startsWith("windows");
     }
 }

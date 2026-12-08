@@ -2,6 +2,7 @@ package com.github.lunatrius.schematica.update;
 
 import java.util.Locale;
 
+import com.github.lunatrius.schematica.reference.Reference;
 import com.github.lunatrius.schematica.util.ModVersion;
 
 import com.google.gson.JsonArray;
@@ -17,14 +18,22 @@ public final class GitHubReleaseParser {
     private GitHubReleaseParser() {}
 
     public static UpdateRelease findLatestUpdate(String json, String currentVersionRaw, String channel) {
+        return findLatestUpdate(json, currentVersionRaw, channel, Reference.MC_VERSION);
+    }
+
+    public static UpdateRelease findLatestUpdate(String json, String currentVersionRaw, String channel, String mcVersion) {
         ModVersion current = ModVersion.parse(currentVersionRaw);
         if (current == null) return null;
-        UpdateRelease latest = findLatestEligibleRelease(json, current, channel);
+        UpdateRelease latest = findLatestEligibleRelease(json, current, channel, mcVersion);
         if (latest == null) return null;
         return latest.version.compareTo(current) > 0 ? latest : null;
     }
 
     public static UpdateRelease findLatestEligibleRelease(String json, ModVersion current, String channel) {
+        return findLatestEligibleRelease(json, current, channel, Reference.MC_VERSION);
+    }
+
+    public static UpdateRelease findLatestEligibleRelease(String json, ModVersion current, String channel, String mcVersion) {
         if (json == null || json.trim().isEmpty()) return null;
         JsonElement root = new JsonParser().parse(json);
         JsonArray releases = extractReleasesArray(root);
@@ -33,6 +42,7 @@ public final class GitHubReleaseParser {
         UpdateRelease best = null;
         for (JsonElement element : releases) {
             if (!element.isJsonObject()) continue;
+            if (!supportsMinecraftVersion(element.getAsJsonObject(), mcVersion)) continue;
             UpdateRelease candidate = parseRelease(element.getAsJsonObject(), includePrereleases);
             if (candidate == null) continue;
             if (best == null || candidate.version.compareTo(best.version) > 0) best = candidate;
@@ -59,6 +69,23 @@ public final class GitHubReleaseParser {
         return null;
     }
 
+    static boolean supportsMinecraftVersion(JsonObject release, String mcVersion) {
+        if (mcVersion == null || mcVersion.trim().isEmpty()) return true;
+        String wanted = mcVersion.trim();
+        JsonElement list = release.get("mc_versions");
+        if (list != null && list.isJsonArray()) {
+            JsonArray array = list.getAsJsonArray();
+            if (array.size() == 0) return true;
+            for (JsonElement entry : array) {
+                if (entry.isJsonPrimitive() && wanted.equalsIgnoreCase(entry.getAsString().trim())) return true;
+            }
+            return false;
+        }
+        String single = stringField(release, "mc_version");
+        if (single != null && !single.trim().isEmpty()) return wanted.equalsIgnoreCase(single.trim());
+        return true;
+    }
+
     static boolean shouldIncludePrereleases(ModVersion current, String channel) {
         if ("prerelease".equalsIgnoreCase(channel)) return true;
         if ("stable".equalsIgnoreCase(channel)) return false;
@@ -74,7 +101,7 @@ public final class GitHubReleaseParser {
         if (version == null) return null;
         JsonElement assetsElement = obj.get("assets");
         if (assetsElement == null || !assetsElement.isJsonArray()) return null;
-        JsonObject asset = selectMainJarAsset(assetsElement.getAsJsonArray());
+        JsonObject asset = selectMainJarAsset(assetsElement.getAsJsonArray(), tag);
         if (asset == null) return null;
         String assetName = stringField(asset, "name");
         String downloadUrl = stringField(asset, "browser_download_url");
@@ -96,6 +123,20 @@ public final class GitHubReleaseParser {
     }
 
     static JsonObject selectMainJarAsset(JsonArray assets) {
+        return selectMainJarAsset(assets, null);
+    }
+
+    static JsonObject selectMainJarAsset(JsonArray assets, String tag) {
+        if (tag != null) {
+            String exact = (ASSET_PREFIX + tag.trim() + ".jar").toLowerCase(Locale.ROOT);
+            for (JsonElement element : assets) {
+                if (!element.isJsonObject()) continue;
+                JsonObject asset = element.getAsJsonObject();
+                String name = stringField(asset, "name");
+                String url = stringField(asset, "browser_download_url");
+                if (name != null && exact.equals(name.toLowerCase(Locale.ROOT)) && url != null && !url.isEmpty()) return asset;
+            }
+        }
         for (JsonElement element : assets) {
             if (!element.isJsonObject()) continue;
             JsonObject asset = element.getAsJsonObject();

@@ -177,13 +177,11 @@ public final class UpdateManager {
     private void startCleanupThread() {
         Thread cleanup = new Thread(() -> {
             File updatesDir = updatesDirSupplier.get();
-            File active;
-            boolean downloading;
             synchronized (lock) {
-                active = stagedFile;
-                downloading = state == State.DOWNLOADING;
+                if (state != State.DOWNLOADING) {
+                    UpdateApplicatorLauncher.cleanupStaleFiles(updatesDir, stagedFile, true);
+                }
             }
-            UpdateApplicatorLauncher.cleanupStaleFiles(updatesDir, active, !downloading);
             File currentJar = jarLocator.get();
             if (currentJar != null && currentJar.getParentFile() != null) {
                 UpdateApplicatorLauncher.cleanupStaleTempTargets(currentJar.getParentFile());

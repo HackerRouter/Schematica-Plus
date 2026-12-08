@@ -27,7 +27,10 @@ jobs:
           python3 - <<'PY'
           import datetime
           import json
+          import base64
           import os
+          import urllib.error
+          import urllib.parse
           import urllib.request
 
           repo = os.environ["GITHUB_REPOSITORY"]
@@ -44,6 +47,28 @@ jobs:
               if not lower.startswith("schematica_plus-") or not lower.endswith(".jar"):
                   return False
               return not lower.endswith(("-sources.jar", "-dev.jar", "-api.jar", "-javadoc.jar"))
+
+          mc_cache = {}
+
+          def mc_versions_for(tag):
+              if tag in mc_cache:
+                  return mc_cache[tag]
+              result = []
+              url = (f"https://api.github.com/repos/{repo}/contents/gradle.properties"
+                     f"?ref={urllib.parse.quote(tag, safe='')}")
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as resp:
+                      payload = json.loads(resp.read().decode("utf-8"))
+                  text = base64.b64decode(payload.get("content", "")).decode("utf-8", "replace")
+                  for line in text.splitlines():
+                      key, sep, value = line.partition("=")
+                      if sep and key.strip() == "minecraftVersion" and value.strip():
+                          result = [v.strip() for v in value.split(",") if v.strip()]
+                          break
+              except (urllib.error.URLError, ValueError) as error:
+                  print(f"warning: could not read minecraftVersion for {tag}: {error}")
+              mc_cache[tag] = result
+              return result
 
           releases = []
           for page in range(1, 6):
@@ -70,7 +95,7 @@ jobs:
                       assets.append(entry)
                   if not assets:
                       continue
-                  releases.append({
+                  entry_out = {
                       "tag_name": rel.get("tag_name"),
                       "name": rel.get("name") or "",
                       "body": rel.get("body") or "",
@@ -79,7 +104,11 @@ jobs:
                       "prerelease": bool(rel.get("prerelease")),
                       "published_at": rel.get("published_at") or "",
                       "assets": assets,
-                  })
+                  }
+                  mc_versions = mc_versions_for(rel.get("tag_name") or "")
+                  if mc_versions:
+                      entry_out["mc_versions"] = mc_versions
+                  releases.append(entry_out)
               if len(batch) < 100:
                   break
 
