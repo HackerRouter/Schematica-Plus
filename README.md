@@ -1,6 +1,6 @@
 # Schematica Plus
 
-**Beta.5** (`1.0.0-beta.5`) for **Minecraft 1.7.10 / Forge 10.13.4.1614**.
+**Beta.6** (`1.0.0-beta.6`) for **Minecraft 1.7.10 / Forge 10.13.4.1614**.
 
 ## TL;DR:
 
@@ -94,7 +94,13 @@ item placement without Plus on the server. Install a matching Plus version on th
 server for full-NBT remote edits, world MOVE, the accurate-placement protocol and
 complete block entity/entity data when saving (`nbtRequestsEnabled`,
 `nbtRequestPermissionLevel`). Server configuration and player permissions still apply. Operators manage the
-server options in game with `/schematicaplus list|info|set|reset|search|reload|save`.
+server options in game with `/schematicaplus list|info|set|reset|search|reload|save|update`.
+Clients check GitHub releases on startup (`checkForUpdatesOnStartup`, `updateChannel`)
+and can download and apply updates on exit from the top-right update button.
+Dedicated servers can check on startup (`serverCheckForUpdatesOnStartup`, `serverUpdateChannel`)
+and update with `/schematicaplus update status|check|download|cancel|stop`
+(`serverSelfUpdateEnabled`, `serverUpdateConsoleOnly`). Older clients can still join
+a newer server in client-only mode until updated.
 Players keep schematics on the server with `/schematic save|list|remove|download`
 (`serversideSchematicsEnabled`); `/schematic save <name>` saves the current area
 selection, and six corner coordinates after the name save a single box instead.
@@ -351,7 +357,8 @@ CI; a passing headless test suite alone is not a successful game launch.
 
 Pushes to `master`/`main` and pull requests run **Build and test**. Pushing a version
 tag runs **Release tagged build**, which first runs the shared build/test/server
-checks and then publishes only `schematica_plus-<tag>.jar`. Release times are shown
+checks, publishes `schematica_plus-<tag>.jar`, and refreshes `updates.json` on the
+`update-manifest` branch. Release times are shown
 as `DD/MM/YYYY HH:mm:ss` in Singapore time (UTC+8). Branch pushes alone do not
 publish releases.
 
